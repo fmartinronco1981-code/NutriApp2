@@ -23,7 +23,7 @@
             }
         }
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -43,18 +43,18 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col pb-20 md:pb-8">
 
-    <!-- Unified Sticky Top Block (Top Date Bar + Dieta Balance & Macros + Fixed Calendar) -->
+    <!-- Unified Sticky Top Block (Top Date + TOPE Kcal Bar + Dieta Balance & Macros + Fixed Calendar) -->
     <header id="mainStickyHeader" class="bg-brand-600 text-white sticky top-0 z-30 shadow-md">
-        <!-- Top Date & Target Kcal Bar (Title & Apple removed; Date bar moved up) -->
-        <div id="dateSwitcherBar" class="bg-brand-600 px-4 py-2">
-            <div class="max-w-3xl mx-auto flex items-center justify-between gap-2 text-sm">
+        <!-- Top Date + TOPE Kcal Bar (Replaces old Brand Header) -->
+        <div id="dateSwitcherBar" class="px-4 py-2">
+            <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
                     <button type="button" onclick="changeDate(-1)" aria-label="Día anterior" class="p-1.5 hover:bg-brand-700/80 rounded-lg transition text-white active:scale-95 shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7" />
                         </svg>
                     </button>
-                    <input type="date" id="datePicker" onchange="onDatePicked(this.value)" class="bg-transparent text-white font-semibold text-center border-b border-brand-300/60 focus:outline-none cursor-pointer text-xs sm:text-sm">
+                    <input type="date" id="datePicker" onchange="onDatePicked(this.value)" class="bg-transparent text-white font-bold text-center border-b border-brand-300/60 focus:outline-none cursor-pointer text-xs sm:text-sm">
                     <button type="button" onclick="goToToday()" class="text-[11px] font-semibold bg-brand-800/90 hover:bg-brand-900 px-2 py-0.5 rounded-md text-brand-100 border border-brand-400/40 shrink-0">Hoy</button>
                     <button type="button" onclick="changeDate(1)" aria-label="Día siguiente" class="p-1.5 hover:bg-brand-700/80 rounded-lg transition text-white active:scale-95 shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -62,9 +62,10 @@
                         </svg>
                     </button>
                 </div>
+
                 <div class="text-right shrink-0">
-                    <span class="block text-[10px] uppercase tracking-wider text-brand-100 font-semibold leading-tight">Tope Día</span>
-                    <span id="headerBaseMeta" class="text-sm font-extrabold text-white leading-tight">1702 kcal</span>
+                    <span class="block text-[10px] uppercase tracking-wider text-brand-100 font-bold leading-tight">TOPE Kcal</span>
+                    <span id="headerBaseMeta" class="text-sm sm:text-base font-extrabold text-white leading-tight">1702 kcal</span>
                 </div>
             </div>
         </div>
@@ -257,24 +258,6 @@
         <!-- ================= TAB 1: DIETA ================= -->
         <section id="tab-dieta" class="tab-content space-y-4">
 
-            <!-- Quick Catalog Search + Recents -->
-            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2.5">
-                <div class="flex items-center gap-2">
-                    <div class="relative flex-1 min-w-0">
-                        <input type="text" id="catalogSearchInput" oninput="renderCatalogSearchResults()" placeholder="Buscar alimento en catálogo o recientes..." class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-3 pr-8 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
-                        <button type="button" id="clearCatalogSearchBtn" onclick="clearCatalogSearch()" title="Limpiar búsqueda" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs px-1">✕</button>
-                    </div>
-                    <select id="catalogTargetMeal" aria-label="Turno para añadir desde catálogo" class="bg-slate-50 border border-slate-200 rounded-xl py-2 px-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 shrink-0">
-                        <option value="desayuno">🥣 Desayuno</option>
-                        <option value="almuerzo">🥗 Almuerzo</option>
-                        <option value="cena">🍽️ Cena</option>
-                        <option value="snacks">🍎 Snacks</option>
-                    </select>
-                </div>
-                <div id="catalogSearchResults" class="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
-                </div>
-            </div>
-
             <!-- Whole-Meal Two-Tap Move Banner -->
             <div id="moveBanner" class="hidden bg-brand-50 border border-brand-200 text-brand-800 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs shadow-sm">
                 <div id="moveBannerText">
@@ -411,23 +394,6 @@
                 </form>
             </div>
 
-            <!-- AI Cache Management Card -->
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-3">
-                <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                    <div class="flex items-center gap-2.5">
-                        <span class="text-2xl">🧹</span>
-                        <div>
-                            <h3 class="text-base font-bold text-slate-800">Caché de Estimaciones IA</h3>
-                            <p class="text-xs text-slate-400" id="geminiCacheCountText">0 estimaciones guardadas en caché</p>
-                        </div>
-                    </div>
-                    <button type="button" onclick="clearGeminiCache()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold py-2 px-3 rounded-xl text-xs border border-amber-200 transition active:scale-95 shrink-0">
-                        Limpiar caché IA
-                    </button>
-                </div>
-                <p class="text-xs text-slate-500">Si una estimación por texto o voz se guardó con valores aproximados, limpia la caché para forzar un cálculo nuevo con Gemini.</p>
-            </div>
-
             <!-- Independent Macronutrient Ratio Sliders Card -->
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -540,13 +506,13 @@
         </div>
     </nav>
 
-    <!-- Modal: Edit Consumed Grams/Amount for Scanned or AI Item -->
+    <!-- Modal: Edit Consumed Grams/Amount for Scanned Item -->
     <div id="editScannedGramsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full max-w-sm rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-2xl">
             <div class="flex justify-between items-start gap-2 border-b border-slate-100 pb-2">
                 <div class="min-w-0">
                     <h3 class="text-base font-bold text-slate-800 truncate" id="editScannedTitle">Editar cantidad</h3>
-                    <p class="text-[11px] text-slate-400">Ajusta la cantidad y unidad consumida para recalcular kcal y macros</p>
+                    <p class="text-[11px] text-slate-400">Ajusta los gramos/cantidad consumidos y se recalculan kcal y macros</p>
                 </div>
                 <button type="button" onclick="closeEditScannedGramsModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
             </div>
@@ -830,19 +796,6 @@
     </div>
 
     <script>
-        const DEFAULT_CATALOG = [
-            { id: 'cat-1', name: 'Huevo entero (mediano)', kcal: 155, protein: 13, carbs: 1.1, fat: 11, unitWeight: 50 },
-            { id: 'cat-2', name: 'Pechuga de pollo', kcal: 165, protein: 31, carbs: 0, fat: 3.6 },
-            { id: 'cat-3', name: 'Arroz blanco cocido', kcal: 130, protein: 2.7, carbs: 28, fat: 0.3 },
-            { id: 'cat-4', name: 'Avena en copos', kcal: 389, protein: 16.9, carbs: 66, fat: 6.9 },
-            { id: 'cat-5', name: 'Manzana fresca', kcal: 52, protein: 0.3, carbs: 14, fat: 0.2, unitWeight: 180 },
-            { id: 'cat-6', name: 'Plátano / Banano', kcal: 89, protein: 1.1, carbs: 23, fat: 0.3, unitWeight: 120 },
-            { id: 'cat-7', name: 'Aceite de oliva virgen extra', kcal: 884, protein: 0, carbs: 0, fat: 100 },
-            { id: 'cat-8', name: 'Leche entera', kcal: 61, protein: 3.2, carbs: 4.8, fat: 3.3 },
-            { id: 'cat-9', name: 'Pan integral', kcal: 247, protein: 13, carbs: 41, fat: 3.4, unitWeight: 40 },
-            { id: 'cat-10', name: 'Atún al natural', kcal: 116, protein: 26, carbs: 0, fat: 1 }
-        ];
-
         const MEAL_CATEGORIES = [
             { key: 'desayuno', title: 'Desayuno', icon: '🥣' },
             { key: 'almuerzo', title: 'Almuerzo', icon: '🥗' },
@@ -879,7 +832,12 @@
             mealTemplates: [],
             geminiApiKey: '',
             geminiCache: {},
-            collapsedMeals: {}
+            expandedMeals: {
+                desayuno: false,
+                almuerzo: false,
+                cena: false,
+                snacks: false
+            }
         };
 
         let selectedFoodForModal = null;
@@ -898,7 +856,6 @@
             document.getElementById('datePicker').value = appState.currentDate;
             populateProfileUI();
             updateSliderUI();
-            updateGeminiCacheUI();
             syncHeaderVisibility();
             renderApp();
         };
@@ -926,8 +883,8 @@
                 const savedGeminiCache = localStorage.getItem('nd_gemini_cache');
                 if (savedGeminiCache) appState.geminiCache = JSON.parse(savedGeminiCache);
 
-                const savedCollapsed = localStorage.getItem('nd_collapsed_meals');
-                if (savedCollapsed) appState.collapsedMeals = JSON.parse(savedCollapsed);
+                const savedExpanded = localStorage.getItem('nd_expanded_meals');
+                if (savedExpanded) appState.expandedMeals = { ...appState.expandedMeals, ...JSON.parse(savedExpanded) };
             } catch (e) {
                 console.error('Error cargando localStorage', e);
             }
@@ -942,151 +899,23 @@
                 localStorage.setItem('nd_templates', JSON.stringify(appState.mealTemplates));
                 localStorage.setItem('nd_gemini_key', appState.geminiApiKey || '');
                 localStorage.setItem('nd_gemini_cache', JSON.stringify(appState.geminiCache || {}));
-                localStorage.setItem('nd_collapsed_meals', JSON.stringify(appState.collapsedMeals || {}));
+                localStorage.setItem('nd_expanded_meals', JSON.stringify(appState.expandedMeals || {}));
             } catch (e) {
                 console.error('Error guardando en localStorage', e);
             }
         }
 
-        function updateGeminiCacheUI() {
-            const el = document.getElementById('geminiCacheCountText');
-            if (!el) return;
-            const count = Object.keys(appState.geminiCache || {}).length;
-            el.textContent = count === 1 ? '1 estimación guardada en caché' : `${count} estimaciones guardadas en caché`;
-        }
-
-        function clearGeminiCache() {
-            appState.geminiCache = {};
+        function toggleMealExpanded(categoryKey) {
+            appState.expandedMeals[categoryKey] = !appState.expandedMeals[categoryKey];
             saveStorage();
-            updateGeminiCacheUI();
-            showToast('Caché de IA limpiada', '🧹');
+            renderApp();
         }
 
-        function getRecentFoodsList(limit = 6) {
-            const dates = Object.keys(appState.logs || {}).sort().reverse();
-            const seen = new Set();
-            const recents = [];
-
-            for (const d of dates) {
-                const meals = appState.logs[d]?.meals || {};
-                for (const catKey of ['desayuno', 'almuerzo', 'cena', 'snacks']) {
-                    const list = meals[catKey] || [];
-                    for (let i = list.length - 1; i >= 0; i--) {
-                        const it = list[i];
-                        const key = (it.name || '').trim().toLowerCase();
-                        if (!key || seen.has(key)) continue;
-                        seen.add(key);
-
-                        const amt = Number(it.amount) > 0 ? Number(it.amount) : 100;
-                        let baseKcal = Number(it.kcal) || 0;
-                        let baseP = Number(it.protein) || 0;
-                        let baseC = Number(it.carbs) || 0;
-                        let baseF = Number(it.fat) || 0;
-
-                        if (it.unit === 'grams' && amt > 0) {
-                            const scale = 100 / amt;
-                            baseKcal = Math.round(baseKcal * scale);
-                            baseP = Math.round(baseP * scale * 10) / 10;
-                            baseC = Math.round(baseC * scale * 10) / 10;
-                            baseF = Math.round(baseF * scale * 10) / 10;
-                        } else if (it.unit === 'units' && amt > 0) {
-                            baseKcal = Math.round(baseKcal / amt);
-                            baseP = Math.round((baseP / amt) * 10) / 10;
-                            baseC = Math.round((baseC / amt) * 10) / 10;
-                            baseF = Math.round((baseF / amt) * 10) / 10;
-                        }
-
-                        recents.push({
-                            id: 'rec-' + key,
-                            name: it.name,
-                            brand: 'Reciente',
-                            kcal: baseKcal,
-                            protein: baseP,
-                            carbs: baseC,
-                            fat: baseF,
-                            unitWeight: it.unit === 'units' ? 100 : undefined
-                        });
-                        if (recents.length >= limit) return recents;
-                    }
-                }
+        function ensureMealExpanded(categoryKey) {
+            if (!appState.expandedMeals[categoryKey]) {
+                appState.expandedMeals[categoryKey] = true;
+                saveStorage();
             }
-            return recents;
-        }
-
-        function renderCatalogSearchResults() {
-            const input = document.getElementById('catalogSearchInput');
-            const clearBtn = document.getElementById('clearCatalogSearchBtn');
-            const container = document.getElementById('catalogSearchResults');
-            if (!input || !container) return;
-
-            const query = (input.value || '').trim().toLowerCase();
-            if (clearBtn) {
-                clearBtn.classList.toggle('hidden', query.length === 0);
-            }
-
-            const recents = getRecentFoodsList(5);
-            const combined = [...recents, ...(appState.customCatalog || []), ...DEFAULT_CATALOG];
-
-            let matches = [];
-            if (!query) {
-                matches = recents.length > 0 ? recents.slice(0, 4) : combined.slice(0, 4);
-            } else {
-                const seenNames = new Set();
-                for (const item of combined) {
-                    const nKey = (item.name || '').toLowerCase();
-                    if (seenNames.has(nKey)) continue;
-                    if (nKey.includes(query) || (item.brand && item.brand.toLowerCase().includes(query))) {
-                        seenNames.add(nKey);
-                        matches.push(item);
-                    }
-                    if (matches.length >= 6) break;
-                }
-            }
-
-            if (matches.length === 0) {
-                container.innerHTML = `<p class="text-[11px] text-slate-400 italic py-1">Sin coincidencias para "${input.value}". Usa "+ Crear Personalizado" o "✨ IA".</p>`;
-                return;
-            }
-
-            container.innerHTML = matches.map((item, idx) => {
-                const encoded = encodeURIComponent(JSON.stringify(item));
-                const badge = item.brand
-                    ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">${item.brand}</span>`
-                    : `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200">Base</span>`;
-                const refLabel = item.unitWeight ? `${item.kcal} kcal/ud` : `${item.kcal} kcal/100g`;
-                return `
-                    <div class="flex items-center justify-between gap-2 bg-slate-50 hover:bg-brand-50/40 border border-slate-200/70 rounded-xl px-2.5 py-1.5 text-xs transition">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="font-semibold text-slate-800 truncate">${item.name}</span>
-                                ${badge}
-                            </div>
-                            <div class="text-[10px] text-slate-500">${refLabel} · P:${item.protein}g C:${item.carbs}g G:${item.fat}g</div>
-                        </div>
-                        <button type="button" data-cat-item="${encoded}" onclick="selectCatalogItemByAttr(this)" class="bg-brand-600 hover:bg-brand-700 text-white font-bold px-2.5 py-1 rounded-lg text-[11px] shrink-0 transition active:scale-95">
-                            + Añadir
-                        </button>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function selectCatalogItemByAttr(btn) {
-            try {
-                const raw = btn.getAttribute('data-cat-item');
-                if (!raw) return;
-                const item = JSON.parse(decodeURIComponent(raw));
-                const targetCat = document.getElementById('catalogTargetMeal')?.value || 'desayuno';
-                openAddFoodModal(item, targetCat);
-            } catch (e) {
-                console.error('Error seleccionando ítem del catálogo', e);
-            }
-        }
-
-        function clearCatalogSearch() {
-            const input = document.getElementById('catalogSearchInput');
-            if (input) input.value = '';
-            renderCatalogSearchResults();
         }
 
         function getDayLog(dateStr) {
@@ -1226,7 +1055,6 @@
             document.getElementById('remF').textContent = formatRemainingMacroText('grasas', totals.currentF, targetF_grams);
             document.getElementById('barF').style.width = `${Math.min(100, (totals.currentF / Math.max(1, targetF_grams)) * 100)}%`;
 
-            renderCatalogSearchResults();
             renderMealsTab(dayLog, totals, { targetP_grams, targetC_grams, targetF_grams });
 
             document.getElementById('inputSteps').value = dayLog.steps !== null && dayLog.steps !== undefined ? dayLog.steps : '';
@@ -1235,7 +1063,6 @@
             renderExerciseList(dayLog.exercises || []);
 
             updateGoalFocusBadge();
-            updateGeminiCacheUI();
             renderCalendar();
         }
 
@@ -1244,13 +1071,7 @@
             renderApp();
         }
 
-        function toggleMealCollapse(categoryKey) {
-            appState.collapsedMeals[categoryKey] = !appState.collapsedMeals[categoryKey];
-            saveStorage();
-            renderApp();
-        }
-
-        // ================= EDIT SCANNED / AI ITEM AMOUNT & UNIT VIA PENCIL ICON =================
+        // ================= EDIT SCANNED ITEM GRAMS VIA PENCIL ICON =================
         function openEditScannedGramsModal(categoryKey, index) {
             const dayLog = getDayLog(appState.currentDate);
             const item = dayLog.meals[categoryKey] && dayLog.meals[categoryKey][index];
@@ -1339,7 +1160,7 @@
 
         function isScannedItem(item) {
             const b = (item.brand || '').toLowerCase();
-            return b.includes('escáner') || b.includes('escaner') || b.includes('ia') || b.includes('gemini');
+            return b.includes('escáner') || b.includes('escaner') || b.includes('ia');
         }
 
         function renderMealsTab(dayLog, totals, targets) {
@@ -1354,7 +1175,7 @@
 
             if (pendingMoveMeal) {
                 const sourceCatObj = MEAL_CATEGORIES.find(c => c.key === pendingMoveMeal);
-                document.getElementById('moveBannerText').innerHTML = `<span class="font-bold">Mover ${sourceCatObj ? sourceCatObj.title : 'turno'}:</span> toca "Mover aquí" en el turno destino.`;
+                document.getElementById('moveBannerText').innerHTML = `<span class="font-bold">Mover turno completo:</span> selecciona el turno de destino (${sourceCatObj ? sourceCatObj.title : ''}).`;
                 moveBanner.classList.remove('hidden');
             } else {
                 moveBanner.classList.add('hidden');
@@ -1368,10 +1189,10 @@
                 const catC = Math.round(items.reduce((acc, item) => acc + (item.carbs || 0), 0) * 10) / 10;
                 const catF = Math.round(items.reduce((acc, item) => acc + (item.fat || 0), 0) * 10) / 10;
 
-                const isCollapsed = !!appState.collapsedMeals[cat.key];
                 const isSourceMeal = pendingMoveMeal === cat.key;
                 const isTargetForMove = pendingMoveMeal && pendingMoveMeal !== cat.key;
                 const isMicOnThisMeal = manualMicActive && manualMicCategory === cat.key;
+                const isExpanded = !!appState.expandedMeals[cat.key];
                 const fb = aiFeedbackByMeal[`${appState.currentDate}::${cat.key}`];
 
                 let feedbackHtml = '';
@@ -1409,40 +1230,33 @@
                     `;
                 }
 
-                const arrowSvg = isCollapsed
-                    ? `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" /></svg>`
-                    : `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7" /></svg>`;
+                const chevronSvg = isExpanded
+                    ? `<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7" /></svg>`
+                    : `<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" /></svg>`;
 
                 html += `
                     <div class="bg-white rounded-2xl p-4 shadow-sm border ${isSourceMeal ? 'border-brand-600 ring-2 ring-brand-200 bg-brand-50/20' : (isTargetForMove ? 'border-brand-400 ring-2 ring-brand-200' : 'border-slate-100')} space-y-2.5 transition">
-                        <div class="border-b border-slate-100 pb-2.5 space-y-1.5">
-                            <!-- Título del turno y botón flecha desplegable -->
+                        <div class="border-b border-slate-100 pb-2 space-y-1.5">
+                            <!-- Título del turno -->
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2 min-w-0">
                                     <span class="text-lg shrink-0">${cat.icon}</span>
-                                    <h3 class="font-bold text-slate-800 text-base sm:text-lg leading-tight">${cat.title}</h3>
-                                </div>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    ${items.length > 0 ? `
-                                        <button type="button" onclick="toggleMealCollapse('${cat.key}')" title="${isCollapsed ? 'Desplegar alimentos' : 'Plegar alimentos'}" aria-label="${isCollapsed ? 'Desplegar alimentos' : 'Plegar alimentos'}" class="p-1.5 rounded-lg bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 transition active:scale-95">
-                                            ${arrowSvg}
-                                        </button>
-                                    ` : ''}
+                                    <h3 class="font-bold text-slate-800 text-sm sm:text-base truncate">${cat.title}</h3>
                                 </div>
                             </div>
 
-                            <!-- Macros del turno (proteínas, carbohidratos/glúcidos) con letra un poco más grande -->
-                            <div class="text-xs sm:text-sm font-semibold text-slate-700 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                <span>Proteínas: <strong class="text-rose-600">${catP}g</strong></span>
-                                <span class="text-slate-300">·</span>
-                                <span>Carbohidratos (glúcidos): <strong class="text-amber-600">${catC}g</strong></span>
-                                <span class="text-slate-300">·</span>
-                                <span>Grasas: <strong class="text-sky-600">${catF}g</strong></span>
+                            <!-- Fila 1: P, C, G y Kcal al lado con números grandes y bien visibles -->
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm font-bold text-slate-700">
+                                    <span>P: <strong class="text-rose-600 text-base sm:text-lg font-extrabold">${catP}g</strong></span>
+                                    <span>C: <strong class="text-amber-600 text-base sm:text-lg font-extrabold">${catC}g</strong></span>
+                                    <span>G: <strong class="text-sky-600 text-base sm:text-lg font-extrabold">${catF}g</strong></span>
+                                </div>
+                                <span class="text-base sm:text-lg font-extrabold text-brand-600 shrink-0">${catKcal} Kcal</span>
                             </div>
 
-                            <!-- Calorías totales del turno justo debajo, bien visibles -->
-                            <div class="flex items-center justify-between gap-2 pt-0.5">
-                                <span class="text-base sm:text-lg font-extrabold text-brand-700 leading-none">${catKcal} kcal</span>
+                            <!-- Fila 2: Mover turno, Clonar, Guardar con estrella y flechita compacta sin ocupar espacio extra -->
+                            <div class="flex items-center justify-between gap-1 pt-0.5">
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     ${isTargetForMove ? `
                                         <button type="button" onclick="completeMoveMealTo('${cat.key}')" class="text-[11px] font-bold bg-brand-600 hover:bg-brand-700 text-white px-2.5 py-1 rounded-lg transition active:scale-95">
@@ -1460,6 +1274,10 @@
                                         ★ Guardar
                                     </button>
                                 </div>
+
+                                <button type="button" onclick="toggleMealExpanded('${cat.key}')" title="${isExpanded ? 'Plegar alimentos hacia arriba' : 'Desplegar alimentos añadidos'}" aria-label="${isExpanded ? 'Plegar alimentos' : 'Desplegar alimentos'}" class="w-6 h-6 rounded-md text-slate-500 hover:text-brand-700 hover:bg-slate-100 flex items-center justify-center shrink-0 transition active:scale-95">
+                                    ${chevronSvg}
+                                </button>
                             </div>
                         </div>
 
@@ -1486,13 +1304,8 @@
 
                         ${feedbackHtml}
 
-                        ${items.length === 0 ? `
+                        ${isExpanded ? (items.length === 0 ? `
                             <p class="text-xs text-slate-400 italic py-1">Sin alimentos registrados</p>
-                        ` : (isCollapsed ? `
-                            <button type="button" onclick="toggleMealCollapse('${cat.key}')" class="w-full py-1.5 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/70 text-xs font-semibold text-slate-600 flex items-center justify-between transition">
-                                <span>${items.length} alimento(s) plegados en ${cat.title.toLowerCase()}</span>
-                                <span class="text-brand-700 font-bold">Desplegar ↓</span>
-                            </button>
                         ` : `
                             <div class="divide-y divide-slate-100 space-y-1">
                                 ${items.map((item, idx) => {
@@ -1511,7 +1324,7 @@
                                         <div class="flex items-center gap-1 shrink-0">
                                             <span class="font-bold text-slate-800 text-xs sm:text-sm mr-0.5">${Math.round(item.kcal)} kcal</span>
                                             ${showPencil ? `
-                                                <button type="button" onclick="openEditScannedGramsModal('${cat.key}', ${idx})" title="Editar cantidad y unidad consumida" aria-label="Editar cantidad y unidad consumida" class="text-brand-600 hover:text-brand-800 hover:bg-brand-50 p-1 rounded-lg transition">
+                                                <button type="button" onclick="openEditScannedGramsModal('${cat.key}', ${idx})" title="Editar gramos consumidos" aria-label="Editar gramos consumidos" class="text-brand-600 hover:text-brand-800 hover:bg-brand-50 p-1 rounded-lg transition">
                                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
                                                         <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
                                                     </svg>
@@ -1524,7 +1337,7 @@
                                     </div>
                                 `}).join('')}
                             </div>
-                        `)}
+                        `) : ''}
                     </div>
                 `;
             });
@@ -1572,6 +1385,7 @@
             }
             dayLog.meals[targetCategory].push(...sourceItems);
             dayLog.meals[pendingMoveMeal] = [];
+            ensureMealExpanded(targetCategory);
             const movedFromObj = MEAL_CATEGORIES.find(c => c.key === pendingMoveMeal);
             const movedToObj = MEAL_CATEGORIES.find(c => c.key === targetCategory);
             pendingMoveMeal = null;
@@ -1615,6 +1429,9 @@
             const destLog = getDayLog(targetDate);
             const clonedItems = JSON.parse(JSON.stringify(sourceItems));
             destLog.meals[targetCategory].push(...clonedItems);
+            if (targetDate === appState.currentDate) {
+                ensureMealExpanded(targetCategory);
+            }
 
             saveStorage();
             closeCloneMealModal();
@@ -1687,6 +1504,7 @@
             const targetCat = document.getElementById('favTargetCategory').value || tpl.category || 'desayuno';
             const dayLog = getDayLog(appState.currentDate);
             dayLog.meals[targetCat].push(...JSON.parse(JSON.stringify(tpl.items)));
+            ensureMealExpanded(targetCat);
             saveStorage();
             closeFavoritesModal();
             renderApp();
@@ -1765,7 +1583,7 @@
         }
 
         async function callGeminiVisionModels(apiKey, prompt, base64Data, mimeType) {
-            const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+            const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
             let lastError = null;
 
             for (const modelName of models) {
@@ -1851,13 +1669,13 @@
 ${note ? `Nota del usuario: "${note}".` : ''}
 Devuelve un array JSON donde cada elemento represente un alimento o entrada editable con:
 - "name": nombre del alimento o producto en español.
-- "amount": cantidad numérica de la porción consumida o de referencia (ej: 100 para 100g o 1 para 1 ración/unidad).
+- "amount": cantidad numérica (ej: 100 para 100g o 1 para 1 ración/unidad).
 - "unit": "grams" si es peso/porción en gramos o "units" si es unidad/ración.
-- "kcal": calorías totales correspondientes exactamente a esa "amount" y "unit".
-- "protein": gramos de proteína correspondientes a esa "amount" (1 decimal).
-- "carbs": gramos de carbohidratos correspondientes a esa "amount" (1 decimal).
-- "fat": gramos de grasas correspondientes a esa "amount" (1 decimal).
-Si es una etiqueta nutricional, extrae los valores de energía y macronutrientes de forma fiel.`;
+- "kcal": calorías (número).
+- "protein": gramos de proteína (1 decimal).
+- "carbs": gramos de carbohidratos (1 decimal).
+- "fat": gramos de grasas (1 decimal).
+Si es una etiqueta nutricional, extrae los valores de energía y macronutrientes de forma fiel y permite editarlos.`;
 
                 const items = await callGeminiVisionModels(localKey, prompt, scanImageBase64, scanImageMimeType);
                 editableScanRows = items.map(it => ({
@@ -1993,6 +1811,7 @@ Si es una etiqueta nutricional, extrae los valores de energía y macronutrientes
             }));
 
             dayLog.meals[categoryKey].push(...cleanItems);
+            ensureMealExpanded(categoryKey);
             saveStorage();
             closeAiScanModal();
             renderApp();
@@ -2103,6 +1922,7 @@ Si es una etiqueta nutricional, extrae los valores de energía y macronutrientes
 
             const dayLog = getDayLog(appState.currentDate);
             dayLog.meals[category].push(itemToSave);
+            ensureMealExpanded(category);
 
             saveStorage();
             closeFoodModal();
@@ -2116,9 +1936,6 @@ Si es una etiqueta nutricional, extrae los valores de energía y macronutrientes
                 dayLog.meals[category].splice(index, 1);
                 if (pendingMoveMeal === category && dayLog.meals[category].length === 0) {
                     pendingMoveMeal = null;
-                }
-                if (dayLog.meals[category].length === 0) {
-                    appState.collapsedMeals[category] = false;
                 }
                 saveStorage();
                 renderApp();
@@ -2446,7 +2263,7 @@ Si es una etiqueta nutricional, extrae los valores de energía y macronutrientes
         }
 
         async function callGeminiNutritionModels(apiKey, prompt) {
-            const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+            const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
             let lastError = null;
 
             for (const modelName of models) {
@@ -2515,7 +2332,7 @@ Si es una etiqueta nutricional, extrae los valores de energía y macronutrientes
                 return;
             }
 
-            const cacheKey = `v3::${categoryKey}::${description.toLowerCase()}`;
+            const cacheKey = `v2::${categoryKey}::${description.toLowerCase()}`;
             if (appState.geminiCache && Array.isArray(appState.geminiCache[cacheKey]) && appState.geminiCache[cacheKey].length > 0) {
                 const cachedItems = appState.geminiCache[cacheKey];
                 aiFeedbackByMeal[`${appState.currentDate}::${categoryKey}`] = {
@@ -2525,7 +2342,7 @@ Si es una etiqueta nutricional, extrae los valores de energía y macronutrientes
                 const freshInput = document.getElementById(`geminiInput-${categoryKey}`);
                 if (freshInput) freshInput.value = '';
                 const totalKcalCached = cachedItems.reduce((s, x) => s + (x.kcal || 0), 0);
-                showToast(`Guardado (+${totalKcalCached} kcal) desde caché IA`, '✨');
+                showToast(`Guardado (+${totalKcalCached} kcal) con IA`, '✨');
                 return;
             }
 
@@ -2543,20 +2360,20 @@ Si es una etiqueta nutricional, extrae los valores de energía y macronutrientes
                 const prompt = `Eres un nutricionista deportivo. Analiza lo que ha comido el usuario en "${categoryKey}": "${description}".
 Devuelve un array JSON donde cada elemento tenga:
 - "name": nombre claro del alimento en español (ej: "Pechuga de pollo a la plancha").
-- "amount": cantidad numérica de la porción consumida (ej: 200 si son 200 gramos, o 2 si son 2 unidades/porciones).
+- "amount": cantidad numérica estimada (ej: 200 o 2).
 - "unit": "grams" si es peso/volumen o "units" si es por unidades/raciones.
-- "kcal": calorías totales de esa porción exacta de "amount" (número entero).
-- "protein": gramos de proteína de esa porción (1 decimal).
-- "carbs": gramos de carbohidratos de esa porción (1 decimal).
-- "fat": gramos de grasas de esa porción (1 decimal).
-Si el usuario no especifica cantidad, usa una ración estándar realista y refleja esa ración exacta en "amount" y "unit".`;
+- "kcal": calorías totales estimadas de esa porción (número entero).
+- "protein": gramos de proteína (1 decimal).
+- "carbs": gramos de carbohidratos (1 decimal).
+- "fat": gramos de grasas (1 decimal).
+Si el usuario no especifica cantidad, usa una ración estándar realista.`;
 
                 const parsedItems = await callGeminiNutritionModels(localKey, prompt);
                 const cleanItems = parsedItems.map(it => ({
                     name: String(it.name || description).trim(),
                     brand: 'Gemini IA',
                     amount: Number(it.amount) > 0 ? Number(it.amount) : 1,
-                    unit: it.unit === 'units' ? 'units' : 'grams',
+                    unit: it.unit === 'grams' ? 'grams' : 'units',
                     kcal: Math.max(0, Math.round(Number(it.kcal) || 0)),
                     protein: Math.max(0, Math.round((Number(it.protein) || 0) * 10) / 10),
                     carbs: Math.max(0, Math.round((Number(it.carbs) || 0) * 10) / 10),
@@ -2591,6 +2408,7 @@ Si el usuario no especifica cantidad, usa una ración estándar realista y refle
             const dayLog = getDayLog(appState.currentDate);
             const cloned = JSON.parse(JSON.stringify(items));
             dayLog.meals[categoryKey].push(...cloned);
+            ensureMealExpanded(categoryKey);
             saveStorage();
             renderApp();
         }
@@ -2785,7 +2603,7 @@ Si el usuario no especifica cantidad, usa una ración estándar realista y refle
                 mealTemplates: appState.mealTemplates,
                 geminiApiKey: appState.geminiApiKey,
                 geminiCache: appState.geminiCache,
-                collapsedMeals: appState.collapsedMeals
+                expandedMeals: appState.expandedMeals
             };
 
             const jsonStr = JSON.stringify(dataToExport, null, 2);
@@ -2812,11 +2630,6 @@ Si el usuario no especifica cantidad, usa una ración estándar realista y refle
                 try {
                     const imported = JSON.parse(event.target.result);
                     if (imported && imported.logs && imported.profile) {
-                        const daysCount = Object.keys(imported.logs || {}).length;
-                        if (!confirm(`Se sobrescribirán los datos actuales con la copia de seguridad (${daysCount} días). ¿Continuar?`)) {
-                            return;
-                        }
-
                         appState.profile = { ...appState.profile, ...imported.profile };
                         appState.macrosPct = { ...appState.macrosPct, ...(imported.macrosPct || {}) };
                         appState.logs = imported.logs || {};
@@ -2824,12 +2637,13 @@ Si el usuario no especifica cantidad, usa una ración estándar realista y refle
                         appState.mealTemplates = imported.mealTemplates || [];
                         appState.geminiApiKey = imported.geminiApiKey || appState.geminiApiKey || '';
                         appState.geminiCache = imported.geminiCache || {};
-                        appState.collapsedMeals = imported.collapsedMeals || {};
+                        if (imported.expandedMeals) {
+                            appState.expandedMeals = { ...appState.expandedMeals, ...imported.expandedMeals };
+                        }
 
                         saveStorage();
                         populateProfileUI();
                         updateSliderUI();
-                        updateGeminiCacheUI();
                         renderApp();
 
                         showToast('Copia nutriapp.json restaurada', '🎉');

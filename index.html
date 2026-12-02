@@ -43,7 +43,7 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col pb-20 md:pb-8">
 
-    <!-- Unified Sticky Top Block (Brand Header + Date Switcher + Subselector Diario/Menú IA + Dieta Balance & Macros + Fixed Calendar) -->
+    <!-- Unified Sticky Top Block (Brand Header + Date Switcher + Subselector Diario/Menú IA + Dieta Macros & Actions + Fixed Calendar) -->
     <header id="mainStickyHeader" class="bg-brand-600 text-white sticky top-0 z-30 shadow-md">
         <!-- Brand Header -->
         <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between">
@@ -95,52 +95,11 @@
             </div>
         </div>
 
-        <!-- Sticky Calorie Balance + 3 Macro Cards + Fixed Custom/Favorites Actions inside Dieta -> Diario -->
+        <!-- Sticky 3 Macro Cards + Fixed Custom/Favorites Actions inside Dieta -> Diario (Balance moved to Perfil) -->
         <div id="stickyDietaBalance" class="bg-white text-slate-800 border-b border-slate-200/80 shadow-sm">
             <div class="max-w-3xl mx-auto px-4 py-2 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <h2 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none">Balance Calórico Diario</h2>
-                        <p class="text-lg sm:text-xl font-extrabold text-slate-800 leading-tight mt-0.5" id="summaryRemainingKcal">0 <span class="text-[11px] font-normal text-slate-500">kcal restantes</span></p>
-                    </div>
-                    <div id="remainingBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-100 text-brand-700 shrink-0">
-                        En objetivo
-                    </div>
-                </div>
-
-                <!-- Compact Breakdown Grid -->
-                <div class="grid grid-cols-4 gap-1.5 text-center text-[11px]">
-                    <div class="bg-slate-50 py-1 px-1.5 rounded-lg border border-slate-100">
-                        <span class="block text-slate-400 font-medium text-[10px] leading-tight">TMB Base</span>
-                        <span id="summaryBmr" class="font-bold text-slate-700 text-xs">0</span>
-                    </div>
-                    <div class="bg-slate-50 py-1 px-1.5 rounded-lg border border-slate-100">
-                        <span class="block text-slate-400 font-medium text-[10px] leading-tight">Ajuste</span>
-                        <span id="summaryGoalOffset" class="font-bold text-slate-700 text-xs">+0</span>
-                    </div>
-                    <div class="bg-emerald-50 py-1 px-1.5 rounded-lg border border-emerald-100">
-                        <span class="block text-emerald-600 font-medium text-[10px] leading-tight">+ Ejercicio</span>
-                        <span id="summaryBurned" class="font-bold text-emerald-700 text-xs">+0</span>
-                    </div>
-                    <div class="bg-amber-50 py-1 px-1.5 rounded-lg border border-amber-100">
-                        <span class="block text-amber-600 font-medium text-[10px] leading-tight">- Consumo</span>
-                        <span id="summaryConsumed" class="font-bold text-amber-700 text-xs">0</span>
-                    </div>
-                </div>
-
-                <!-- Progress Bar -->
-                <div class="space-y-1">
-                    <div class="flex justify-between text-[11px] text-slate-500 leading-none">
-                        <span>Consumido: <strong id="summaryConsumedText" class="text-slate-700">0 kcal</strong></span>
-                        <span>Objetivo: <strong id="summaryTotalBudget" class="text-slate-700">0 kcal</strong></span>
-                    </div>
-                    <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden flex">
-                        <div id="summaryProgressBar" class="bg-brand-500 h-full transition-all duration-300" style="width: 0%"></div>
-                    </div>
-                </div>
-
                 <!-- 3 tarjetas de colores de Macronutrientes -->
-                <div class="grid grid-cols-3 gap-2 pt-0.5">
+                <div class="grid grid-cols-3 gap-2">
                     <!-- Protein -->
                     <div class="bg-rose-50/80 p-2 rounded-xl border border-rose-100 flex flex-col justify-between">
                         <div>
@@ -296,14 +255,11 @@
             <!-- SUBVISTA 1B: MENÚ IA (SEGÚN LO QUE TIENES EN CASA Y MACROS OBJETIVO) -->
             <div id="dieta-subview-menu" class="hidden space-y-3.5">
                 <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
-                    <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
-                        <div>
-                            <h3 class="text-sm sm:text-base font-bold text-slate-800">🍽️ Generador de Menú Diario con IA</h3>
-                            <p class="text-[11px] text-slate-400">Porciones realistas según tus macros, sin dulces en la cena y con edición ingrediente a ingrediente</p>
-                        </div>
+                    <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                        <h3 class="text-sm sm:text-base font-bold text-slate-800">🍽️ Generador de Menú Diario con IA</h3>
                     </div>
 
-                    <div id="menuDailyTargetsStrip" class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-xs space-y-1">
+                    <div id="menuDailyTargetsStrip" class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs space-y-1.5">
                     </div>
 
                     <!-- Selector rápido: 2, 3, 4 o 5 comidas -->
@@ -325,14 +281,19 @@
                         </div>
                     </div>
 
-                    <!-- Dictado por voz manual + texto: ¿Qué tienes en casa? -->
+                    <!-- Dictado por voz manual + X roja debajo del micro + texto: ¿Qué tienes en casa? -->
                     <div class="space-y-1.5">
                         <label class="block text-xs font-semibold text-slate-700">¿Qué tienes en casa?</label>
                         <div class="flex items-start gap-2">
                             <textarea id="menuFridgeInput" rows="3" placeholder="Ej: huevos, pechuga de pollo, pasta, queso, galletas, avena, yogures, atún, arroz..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white resize-none"></textarea>
-                            <button type="button" id="menuMicBtn" onclick="toggleMenuVoiceInput()" title="Pulsa para hablar (no se corta solo)" aria-label="Micrófono para dictar lo que tienes en casa" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 flex items-center justify-center text-base shrink-0 transition active:scale-95">
-                                🎤
-                            </button>
+                            <div class="flex flex-col gap-1.5 shrink-0">
+                                <button type="button" id="menuMicBtn" onclick="toggleMenuVoiceInput()" title="Pulsa para hablar (no se corta solo)" aria-label="Micrófono para dictar lo que tienes en casa" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 flex items-center justify-center text-base transition active:scale-95">
+                                    🎤
+                                </button>
+                                <button type="button" id="menuClearTextBtn" onclick="clearMenuFridgeInput()" title="Borrar todo el texto" aria-label="Borrar todo el texto" class="w-10 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-700 border border-rose-200 flex items-center justify-center text-sm font-extrabold transition active:scale-95">
+                                    ✕
+                                </button>
+                            </div>
                         </div>
                         <p id="menuMicStatus" class="text-[11px] text-slate-400">Pulsa 🎤 para hablar, vuelve a pulsarlo al acabar y genera el menú</p>
                     </div>
@@ -408,12 +369,58 @@
 
         <!-- ================= TAB 4: PERFIL Y CONFIGURACIÓN ================= -->
         <section id="tab-perfil" class="tab-content space-y-4 hidden">
+
+            <!-- Sticky Calorie Balance Block at the top of Perfil (Pinned, never scrolls away) -->
+            <div id="perfilStickyBalance" class="sticky top-[52px] z-20 bg-white rounded-2xl p-4 shadow-md border border-slate-200/90 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <h2 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none">BALANCE CALÓRICO DIARIO</h2>
+                        <p class="text-lg sm:text-xl font-extrabold text-slate-800 leading-tight mt-0.5" id="summaryRemainingKcal">0 <span class="text-[11px] font-normal text-slate-500">kcal restantes</span></p>
+                    </div>
+                    <div id="remainingBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-100 text-brand-700 shrink-0">
+                        En objetivo
+                    </div>
+                </div>
+
+                <!-- Compact Breakdown Grid -->
+                <div class="grid grid-cols-4 gap-1.5 text-center text-[11px]">
+                    <div class="bg-slate-50 py-1.5 px-1.5 rounded-lg border border-slate-200/70">
+                        <span class="block text-slate-400 font-medium text-[10px] leading-tight">TMB Base</span>
+                        <span id="summaryBmr" class="font-bold text-slate-700 text-xs">0</span>
+                    </div>
+                    <div class="bg-slate-50 py-1.5 px-1.5 rounded-lg border border-slate-200/70">
+                        <span class="block text-slate-400 font-medium text-[10px] leading-tight">Ajuste</span>
+                        <span id="summaryGoalOffset" class="font-bold text-slate-700 text-xs">+0</span>
+                    </div>
+                    <div class="bg-emerald-50 py-1.5 px-1.5 rounded-lg border border-emerald-100">
+                        <span class="block text-emerald-600 font-medium text-[10px] leading-tight">+ Ejercicio</span>
+                        <span id="summaryBurned" class="font-bold text-emerald-700 text-xs">+0</span>
+                    </div>
+                    <div class="bg-amber-50 py-1.5 px-1.5 rounded-lg border border-amber-100">
+                        <span class="block text-amber-600 font-medium text-[10px] leading-tight">- Consumo</span>
+                        <span id="summaryConsumed" class="font-bold text-amber-700 text-xs">0</span>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-[11px] text-slate-500 leading-none">
+                        <span>Consumido: <strong id="summaryConsumedText" class="text-slate-700">0 kcal</strong></span>
+                        <span>Objetivo: <strong id="summaryTotalBudget" class="text-slate-700">0 kcal</strong></span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden flex">
+                        <div id="summaryProgressBar" class="bg-brand-500 h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Personal Data & BMR Form -->
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
                 <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
                     <span class="text-2xl">👤</span>
                     <div>
                         <h3 class="text-base font-bold text-slate-800">Datos Personales</h3>
-                        <p class="text-xs text-slate-400">TMB Basal en Reposo (Harris-Benedict puro)</p>
+                        <p class="text-xs text-slate-400">Cálculo del TMB</p>
                     </div>
                 </div>
 
@@ -606,9 +613,9 @@
                         <span id="editMenuIngPreviewKcal" class="text-brand-600">0 kcal</span>
                     </div>
                     <div class="grid grid-cols-3 gap-2 text-[11px] text-slate-600 pt-1 border-t border-slate-200/60">
-                        <div>Prot: <strong id="editMenuIngPreviewP" class="text-rose-600">0g</strong></div>
-                        <div>Carb: <strong id="editMenuIngPreviewC" class="text-amber-600">0g</strong></div>
-                        <div>Grasa: <strong id="editMenuIngPreviewF" class="text-sky-600">0g</strong></div>
+                        <div>P: <strong id="editMenuIngPreviewP" class="text-rose-600">0g</strong></div>
+                        <div>C: <strong id="editMenuIngPreviewC" class="text-amber-600">0g</strong></div>
+                        <div>G: <strong id="editMenuIngPreviewF" class="text-sky-600">0g</strong></div>
                     </div>
                 </div>
 
@@ -687,9 +694,9 @@
                         <span id="editScannedPreviewKcal" class="text-brand-600">0 kcal</span>
                     </div>
                     <div class="grid grid-cols-3 gap-2 text-[11px] text-slate-600 pt-1 border-t border-slate-200/60">
-                        <div>Prot: <strong id="editScannedPreviewP" class="text-rose-600">0g</strong></div>
-                        <div>Carb: <strong id="editScannedPreviewC" class="text-amber-600">0g</strong></div>
-                        <div>Grasa: <strong id="editScannedPreviewF" class="text-sky-600">0g</strong></div>
+                        <div>P: <strong id="editScannedPreviewP" class="text-rose-600">0g</strong></div>
+                        <div>C: <strong id="editScannedPreviewC" class="text-amber-600">0g</strong></div>
+                        <div>G: <strong id="editScannedPreviewF" class="text-sky-600">0g</strong></div>
                     </div>
                 </div>
 
@@ -742,9 +749,9 @@
                         <span id="modalCalculatedKcal" class="text-brand-600">0 kcal</span>
                     </div>
                     <div class="grid grid-cols-3 gap-2 text-slate-500 text-[11px] pt-1 border-t border-slate-200/60">
-                        <div>Prot: <span id="modalCalculatedProt" class="font-semibold text-slate-700">0g</span></div>
-                        <div>Carb: <span id="modalCalculatedCarbs" class="font-semibold text-slate-700">0g</span></div>
-                        <div>Grasa: <span id="modalCalculatedFat" class="font-semibold text-slate-700">0g</span></div>
+                        <div>P: <span id="modalCalculatedProt" class="font-semibold text-slate-700">0g</span></div>
+                        <div>C: <span id="modalCalculatedCarbs" class="font-semibold text-slate-700">0g</span></div>
+                        <div>G: <span id="modalCalculatedFat" class="font-semibold text-slate-700">0g</span></div>
                     </div>
                 </div>
 
@@ -781,15 +788,15 @@
                 <div id="customModeMacrosFields" class="space-y-3">
                     <div class="grid grid-cols-3 gap-2.5">
                         <div>
-                            <label class="block text-xs font-medium text-rose-700 mb-1">Proteína (g)</label>
+                            <label class="block text-xs font-medium text-rose-700 mb-1">P (g)</label>
                             <input type="number" id="custProt" step="any" min="0" placeholder="0" oninput="recalcCustomMacroCalories()" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-amber-700 mb-1">Carbos (g)</label>
+                            <label class="block text-xs font-medium text-amber-700 mb-1">C (g)</label>
                             <input type="number" id="custCarbs" step="any" min="0" placeholder="0" oninput="recalcCustomMacroCalories()" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-sky-700 mb-1">Grasas (g)</label>
+                            <label class="block text-xs font-medium text-sky-700 mb-1">G (g)</label>
                             <input type="number" id="custFat" step="any" min="0" placeholder="0" oninput="recalcCustomMacroCalories()" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                         </div>
                     </div>
@@ -996,7 +1003,6 @@
         let editableScanRows = [];
         let editingScannedTarget = null;
 
-        // Estado del Menú IA editable ingrediente a ingrediente
         let currentGeneratedMenuData = null;
         let editingMenuIngredientTarget = null;
 
@@ -1150,7 +1156,7 @@
 
             document.getElementById('headerBaseMeta').textContent = `${totals.bmr + totals.goalOffset} kcal`;
 
-            document.getElementById('summaryRemainingKcal').innerHTML = `${remainingKcal} <span class="text-[11px] font-normal text-slate-500">kcal restantes</span>`;
+            document.getElementById('summaryRemainingKcal').innerHTML = `${remainingKcal} <span class="text-xs font-normal text-slate-500">kcal restantes</span>`;
             document.getElementById('summaryBmr').textContent = totals.bmr;
             document.getElementById('summaryGoalOffset').textContent = (totals.goalOffset >= 0 ? '+' : '') + totals.goalOffset;
             document.getElementById('summaryBurned').textContent = '+' + totals.totalBurned;
@@ -1180,19 +1186,19 @@
             document.getElementById('pctP').textContent = `${appState.macrosPct.P}%`;
             document.getElementById('curP').textContent = `${totals.currentP}g`;
             document.getElementById('tgtP').textContent = `${targetP_grams}g`;
-            document.getElementById('remP').textContent = formatRemainingMacroText('prot.', totals.currentP, targetP_grams);
+            document.getElementById('remP').textContent = formatRemainingMacroText('P', totals.currentP, targetP_grams);
             document.getElementById('barP').style.width = `${Math.min(100, (totals.currentP / Math.max(1, targetP_grams)) * 100)}%`;
 
             document.getElementById('pctC').textContent = `${appState.macrosPct.C}%`;
             document.getElementById('curC').textContent = `${totals.currentC}g`;
             document.getElementById('tgtC').textContent = `${targetC_grams}g`;
-            document.getElementById('remC').textContent = formatRemainingMacroText('carbos', totals.currentC, targetC_grams);
+            document.getElementById('remC').textContent = formatRemainingMacroText('C', totals.currentC, targetC_grams);
             document.getElementById('barC').style.width = `${Math.min(100, (totals.currentC / Math.max(1, targetC_grams)) * 100)}%`;
 
             document.getElementById('pctF').textContent = `${appState.macrosPct.F}%`;
             document.getElementById('curF').textContent = `${totals.currentF}g`;
             document.getElementById('tgtF').textContent = `${targetF_grams}g`;
-            document.getElementById('remF').textContent = formatRemainingMacroText('grasas', totals.currentF, targetF_grams);
+            document.getElementById('remF').textContent = formatRemainingMacroText('G', totals.currentF, targetF_grams);
             document.getElementById('barF').style.width = `${Math.min(100, (totals.currentF / Math.max(1, targetF_grams)) * 100)}%`;
 
             renderMenuDailyTargetsStrip(totals, { targetP_grams, targetC_grams, targetF_grams });
@@ -1267,15 +1273,29 @@
             if (!strip) return;
             strip.innerHTML = `
                 <div class="flex items-center justify-between gap-2">
-                    <span class="font-bold text-slate-700">Objetivo de hoy (${appState.currentDate}):</span>
-                    <span class="font-extrabold text-brand-700">${totals.totalBudget} kcal</span>
+                    <span class="text-sm font-bold text-slate-700">Objetivo de hoy:</span>
+                    <span class="text-base font-extrabold text-brand-700">${totals.totalBudget} calorías</span>
                 </div>
-                <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold pt-0.5">
-                    <span class="text-rose-600">Proteína: ${targets.targetP_grams}g (${appState.macrosPct.P}%)</span>
-                    <span class="text-amber-600">Carbos: ${targets.targetC_grams}g (${appState.macrosPct.C}%)</span>
-                    <span class="text-sky-600">Grasas: ${targets.targetF_grams}g (${appState.macrosPct.F}%)</span>
+                <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold pt-0.5 whitespace-nowrap">
+                    <span class="text-rose-600">P: ${targets.targetP_grams}g</span>
+                    <span class="text-amber-600">C: ${targets.targetC_grams}g</span>
+                    <span class="text-sky-600">G: ${targets.targetF_grams}g</span>
                 </div>
             `;
+        }
+
+        function clearMenuFridgeInput() {
+            if (menuMicActive) {
+                stopMenuMicCleanly(true);
+            }
+            menuMicBaseText = '';
+            menuMicFinalText = '';
+            const inputEl = document.getElementById('menuFridgeInput');
+            if (inputEl) {
+                inputEl.value = '';
+                inputEl.focus();
+            }
+            showToast('Texto borrado', '🗑️');
         }
 
         // ================= MICRÓFONO MANUAL PARA MENÚ IA (SIN AUTOCORTE + PITIDO) =================
@@ -1305,8 +1325,8 @@
             const status = document.getElementById('menuMicStatus');
             if (btn) {
                 btn.className = menuMicActive
-                    ? 'w-10 h-10 rounded-xl bg-rose-600 text-white border border-rose-700 flex items-center justify-center text-base shrink-0 animate-pulse'
-                    : 'w-10 h-10 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 flex items-center justify-center text-base shrink-0 transition active:scale-95';
+                    ? 'w-10 h-10 rounded-xl bg-rose-600 text-white border border-rose-700 flex items-center justify-center text-base animate-pulse'
+                    : 'w-10 h-10 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 flex items-center justify-center text-base transition active:scale-95';
                 btn.innerHTML = menuMicActive ? '⏹️' : '🎤';
                 btn.title = menuMicActive ? 'Pulsa para detener el micrófono' : 'Pulsa para hablar (no se corta solo)';
             }
@@ -1505,9 +1525,9 @@
                             ${ingsHtml}
                         </div>
                         <div class="flex flex-wrap gap-3 text-[11px] font-semibold pt-1 border-t border-slate-100">
-                            <span class="text-rose-600">Subtotal Prot: ${m.protein}g</span>
-                            <span class="text-amber-600">Carbs: ${m.carbs}g</span>
-                            <span class="text-sky-600">Grasas: ${m.fat}g</span>
+                            <span class="text-rose-600">P: ${m.protein}g</span>
+                            <span class="text-amber-600">C: ${m.carbs}g</span>
+                            <span class="text-sky-600">G: ${m.fat}g</span>
                         </div>
                     </div>
                 `;
@@ -2270,9 +2290,9 @@ Responde en español con un JSON que contenga:
                 <div class="font-bold text-slate-800">Te queda hoy para cerrar el día:</div>
                 <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] pt-0.5">
                     <span>🔥 <strong>${rem.remainingKcal} kcal</strong></span>
-                    <span>🥩 Prot: ${formatBalanceBadge(rem.remP, 'g')}</span>
-                    <span>🌾 Carbos: ${formatBalanceBadge(rem.remC, 'g')}</span>
-                    <span>🥑 Grasas: ${formatBalanceBadge(rem.remF, 'g')}</span>
+                    <span>🥩 P: ${formatBalanceBadge(rem.remP, 'g')}</span>
+                    <span>🌾 C: ${formatBalanceBadge(rem.remC, 'g')}</span>
+                    <span>🥑 G: ${formatBalanceBadge(rem.remF, 'g')}</span>
                 </div>
             `;
             document.getElementById('dinnerPromptInput').value = '';
@@ -2813,15 +2833,15 @@ Devuelve un array JSON donde cada elemento represente un alimento o entrada edit
                             <input type="number" step="any" min="0" class="scan-kcal w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-brand-700" value="${row.kcal}">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-rose-700 mb-0.5">Prot (g)</label>
+                            <label class="block text-[10px] font-bold text-rose-700 mb-0.5">P (g)</label>
                             <input type="number" step="any" min="0" class="scan-prot w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-800" value="${row.protein}">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-amber-700 mb-0.5">Carbs (g)</label>
+                            <label class="block text-[10px] font-bold text-amber-700 mb-0.5">C (g)</label>
                             <input type="number" step="any" min="0" class="scan-carbs w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-800" value="${row.carbs}">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-sky-700 mb-0.5">Grasa (g)</label>
+                            <label class="block text-[10px] font-bold text-sky-700 mb-0.5">G (g)</label>
                             <input type="number" step="any" min="0" class="scan-fat w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-800" value="${row.fat}">
                         </div>
                     </div>

@@ -959,6 +959,11 @@
             { key: 'snacks', title: 'Snacks y Otros', icon: '🍎' }
         ];
 
+        // Margen máximo permitido por encima del tope de calorías (evita desvíos de +300 kcal)
+        const MAX_CALORIE_OVERRUN_TOLERANCE = 20;
+        // Objetivo interno de generación para dejar margen de seguridad frente a redondeos de IA
+        const MENU_GENERATION_SAFETY_RATIO = 0.96;
+
         function getLocalDateStr(d = new Date()) {
             const year = d.getFullYear();
             const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -1273,7 +1278,7 @@
             if (!strip) return;
             strip.innerHTML = `
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-sm font-bold text-slate-700">Objetivo de hoy:</span>
+                    <span class="text-sm font-bold text-slate-700">Objetivo de hoy (tope):</span>
                     <span class="text-base font-extrabold text-brand-700">${totals.totalBudget} calorías</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold pt-0.5 whitespace-nowrap">
@@ -1435,57 +1440,141 @@
             return ['desayuno', 'snacks', 'almuerzo', 'snacks', 'cena'][index] || 'snacks';
         }
 
-        function recalculateMenuTotalsFromMeals(menuData) {
+        function roundAmountComfortably(val, unit) {
+            if (unit === 'units') {
+                if (val < 0.5) return Math.max(0.25, Math.round(val * 4) / 4);
+                return Math.max(0.5, Math.round(val * 2) / 2);
+            }
+            if (val >= 40) {
+                return Math.max(10, Math.round(val / 5) * 5);
+            }
+            return Math.max(5, Math.round(val));
+        }
+
+        function scaleIngredientToFactor(ing, factor) {
+            const safeFactor = Math.max(0.05, factor);
+            const prevAmt = Math.max(0.1, Number(ing.amount) || 1);
+            const unit = ing.unit === 'units' ? 'units' : 'grams';
+            const nextAmt = roundAmountComfortably(prevAmt * safeFactor, unit);
+            const ratio = nextAmt / prevAmt;
+
+            ing.amount = nextAmt;
+            ing.unit = unit;
+            ing.kcal = Math.max(0, Math.round((Number(ing.kcal) || 0) * ratio));
+            ing.protein = Math.max(0, Math.round(((Number(ing.protein) || 0) * ratio) * 10) / 10);
+            ing.carbs = Math.max(0, Math.round(((Number(ing.carbs) || 0) * ratio) * 10) / 10);
+            ing.fat = Math.max(0, Math.round(((Number(ing.fat) || 0) * ratio) * 10) / 10);
+        }
+
+        /**
+         * Recalcula totales del menú y, si se indica `maxAllowedKcal`, aplica ajuste
+         * determinista para que nunca supere el tope (+ tolerancia máxima).
+         */
+        function recalculateMenuTotalsFromMeals(menuData, maxAllowedKcal = null, enforceStrictCap = false) {
             if (!menuData || !Array.isArray(menuData.meals)) return menuData;
 
-            let sumKcal = 0;
-            let sumP = 0;
-            let sumC = 0;
-            let sumF = 0;
+            const computeSums = () => {
+                let sumKcal = 0;
+                let sumP = 0;
+                let sumC = 0;
+                let sumF = 0;
 
-            menuData.meals.forEach((meal, mIdx) => {
-                if (!Array.isArray(meal.ingredients)) meal.ingredients = [];
-                let mKcal = 0;
-                let mP = 0;
-                let mC = 0;
-                let mF = 0;
+                menuData.meals.forEach((meal, mIdx) => {
+                    if (!Array.isArray(meal.ingredients)) meal.ingredients = [];
+                    let mKcal = 0;
+                    let mP = 0;
+                    let mC = 0;
+                    let mF = 0;
 
-                meal.ingredients.forEach(ing => {
-                    const amt = Math.max(0.1, Number(ing.amount) || 1);
-                    const kcal = Math.max(0, Math.round(Number(ing.kcal) || 0));
-                    const prot = Math.max(0, Math.round((Number(ing.protein) || 0) * 10) / 10);
-                    const carbs = Math.max(0, Math.round((Number(ing.carbs) || 0) * 10) / 10);
-                    const fat = Math.max(0, Math.round((Number(ing.fat) || 0) * 10) / 10);
+                    meal.ingredients.forEach(ing => {
+                        const amt = Math.max(0.1, Number(ing.amount) || 1);
+                        const kcal = Math.max(0, Math.round(Number(ing.kcal) || 0));
+                        const prot = Math.max(0, Math.round((Number(ing.protein) || 0) * 10) / 10);
+                        const carbs = Math.max(0, Math.round((Number(ing.carbs) || 0) * 10) / 10);
+                        const fat = Math.max(0, Math.round((Number(ing.fat) || 0) * 10) / 10);
 
-                    ing.amount = Math.round(amt * 100) / 100;
-                    ing.unit = ing.unit === 'units' ? 'units' : 'grams';
-                    ing.kcal = kcal;
-                    ing.protein = prot;
-                    ing.carbs = carbs;
-                    ing.fat = fat;
+                        ing.amount = Math.round(amt * 100) / 100;
+                        ing.unit = ing.unit === 'units' ? 'units' : 'grams';
+                        ing.kcal = kcal;
+                        ing.protein = prot;
+                        ing.carbs = carbs;
+                        ing.fat = fat;
 
-                    mKcal += kcal;
-                    mP += prot;
-                    mC += carbs;
-                    mF += fat;
+                        mKcal += kcal;
+                        mP += prot;
+                        mC += carbs;
+                        mF += fat;
+                    });
+
+                    meal.kcal = Math.round(mKcal);
+                    meal.protein = Math.round(mP * 10) / 10;
+                    meal.carbs = Math.round(mC * 10) / 10;
+                    meal.fat = Math.round(mF * 10) / 10;
+                    meal.diaryCategory = meal.diaryCategory || inferDiaryCategoryFromTitle(meal.mealTitle, mIdx, menuData.meals.length);
+
+                    sumKcal += meal.kcal;
+                    sumP += meal.protein;
+                    sumC += meal.carbs;
+                    sumF += meal.fat;
                 });
 
-                meal.kcal = Math.round(mKcal);
-                meal.protein = Math.round(mP * 10) / 10;
-                meal.carbs = Math.round(mC * 10) / 10;
-                meal.fat = Math.round(mF * 10) / 10;
-                meal.diaryCategory = meal.diaryCategory || inferDiaryCategoryFromTitle(meal.mealTitle, mIdx, menuData.meals.length);
+                menuData.totalKcal = Math.round(sumKcal);
+                menuData.totalProtein = Math.round(sumP * 10) / 10;
+                menuData.totalCarbs = Math.round(sumC * 10) / 10;
+                menuData.totalFat = Math.round(sumF * 10) / 10;
+                return menuData.totalKcal;
+            };
 
-                sumKcal += meal.kcal;
-                sumP += meal.protein;
-                sumC += meal.carbs;
-                sumF += meal.fat;
-            });
+            let currentTotal = computeSums();
+            const cap = typeof maxAllowedKcal === 'number' && maxAllowedKcal > 0
+                ? (enforceStrictCap ? maxAllowedKcal : maxAllowedKcal + MAX_CALORIE_OVERRUN_TOLERANCE)
+                : null;
 
-            menuData.totalKcal = Math.round(sumKcal);
-            menuData.totalProtein = Math.round(sumP * 10) / 10;
-            menuData.totalCarbs = Math.round(sumC * 10) / 10;
-            menuData.totalFat = Math.round(sumF * 10) / 10;
+            let wasTrimmed = false;
+            if (cap !== null && currentTotal > cap) {
+                wasTrimmed = true;
+                // Apuntamos ligeramente por debajo del tope para absorber redondeos cómodos
+                const targetCeiling = enforceStrictCap ? maxAllowedKcal : Math.max(300, maxAllowedKcal - 15);
+                let safetyPasses = 0;
+
+                while (currentTotal > cap && safetyPasses < 6) {
+                    const factor = Math.max(0.45, (targetCeiling / Math.max(1, currentTotal)));
+                    menuData.meals.forEach(meal => {
+                        (meal.ingredients || []).forEach(ing => {
+                            if ((ing.kcal || 0) > 0) {
+                                scaleIngredientToFactor(ing, factor);
+                            }
+                        });
+                    });
+                    currentTotal = computeSums();
+                    safetyPasses++;
+                }
+
+                // Si tras redondear a múltiplos cómodos sigue por encima del tope duro,
+                // recortamos ingrediente a ingrediente desde el de mayor aporte calórico.
+                let finePasses = 0;
+                const hardLimit = enforceStrictCap ? maxAllowedKcal : (maxAllowedKcal + MAX_CALORIE_OVERRUN_TOLERANCE);
+                while (currentTotal > hardLimit && finePasses < 30) {
+                    let heaviestIng = null;
+                    menuData.meals.forEach(meal => {
+                        (meal.ingredients || []).forEach(ing => {
+                            if (!heaviestIng || (ing.kcal || 0) > (heaviestIng.kcal || 0)) {
+                                heaviestIng = ing;
+                            }
+                        });
+                    });
+                    if (!heaviestIng || (heaviestIng.kcal || 0) <= 5) break;
+                    const deficitKcal = currentTotal - hardLimit;
+                    const keepRatio = Math.max(0.5, ((heaviestIng.kcal - deficitKcal - 5) / Math.max(1, heaviestIng.kcal)));
+                    scaleIngredientToFactor(heaviestIng, keepRatio);
+                    currentTotal = computeSums();
+                    finePasses++;
+                }
+            }
+
+            if (wasTrimmed) {
+                menuData._autoAdjustedToCap = true;
+            }
             return menuData;
         }
 
@@ -1493,7 +1582,19 @@
             const resultBox = document.getElementById('menuGeneratedResult');
             if (!resultBox || !menuData || !Array.isArray(menuData.meals)) return;
 
-            recalculateMenuTotalsFromMeals(menuData);
+            recalculateMenuTotalsFromMeals(menuData, totals.totalBudget, false);
+
+            const diffVsCap = menuData.totalKcal - totals.totalBudget;
+            let statusBadgeHtml = '';
+            if (diffVsCap > MAX_CALORIE_OVERRUN_TOLERANCE) {
+                statusBadgeHtml = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">+${diffVsCap} kcal sobre tope</span>`;
+            } else if (diffVsCap > 0) {
+                statusBadgeHtml = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">+${diffVsCap} kcal (margen)</span>`;
+            } else if (diffVsCap < 0) {
+                statusBadgeHtml = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">${diffVsCap} kcal bajo tope</span>`;
+            } else {
+                statusBadgeHtml = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Justo en tope</span>`;
+            }
 
             const mealsHtml = menuData.meals.map((m, mIdx) => {
                 const ingsHtml = (m.ingredients || []).map((ing, iIdx) => `
@@ -1533,17 +1634,25 @@
                 `;
             }).join('');
 
+            const adjustmentNote = menuData._autoAdjustedToCap
+                ? `<p class="text-[11px] text-amber-800 bg-amber-50/90 border border-amber-200/80 rounded-lg px-2.5 py-1 font-medium">Raciones ajustadas automáticamente para no superar el tope de ${totals.totalBudget} kcal.</p>`
+                : '';
+
             resultBox.innerHTML = `
                 <div class="bg-brand-50 border border-brand-200 rounded-2xl p-3.5 space-y-2 text-xs">
-                    <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
                         <span class="font-extrabold text-brand-900">📊 Total del Menú (${menuData.meals.length} comidas)</span>
-                        <span class="font-extrabold text-brand-700 text-sm">${menuData.totalKcal} / ${totals.totalBudget} kcal</span>
+                        <div class="flex items-center gap-1.5">
+                            ${statusBadgeHtml}
+                            <span class="font-extrabold text-brand-700 text-sm">${menuData.totalKcal} / ${totals.totalBudget} kcal</span>
+                        </div>
                     </div>
                     <div class="flex flex-wrap gap-3 text-[11px] font-bold">
                         <span class="text-rose-700">P: ${menuData.totalProtein}g / ${targets.targetP_grams}g</span>
                         <span class="text-amber-700">C: ${menuData.totalCarbs}g / ${targets.targetC_grams}g</span>
                         <span class="text-sky-700">G: ${menuData.totalFat}g / ${targets.targetF_grams}g</span>
                     </div>
+                    ${adjustmentNote}
                     ${menuData.summary ? `<p class="text-[11px] text-brand-800 pt-1 border-t border-brand-200/70">${menuData.summary}</p>` : ''}
                 </div>
                 ${mealsHtml}
@@ -1636,6 +1745,7 @@
             ing.carbs = Math.max(0, Math.round(unitC * newAmt * 10) / 10);
             ing.fat = Math.max(0, Math.round(unitF * newAmt * 10) / 10);
 
+            currentGeneratedMenuData._autoAdjustedToCap = false;
             recalculateMenuTotalsFromMeals(currentGeneratedMenuData);
             closeEditMenuIngredientModal();
             renderApp();
@@ -1785,9 +1895,12 @@
 
             const mealCount = appState.menuMealCount || 4;
             const totals = calculateDayTotals(appState.currentDate);
-            const targetP = Math.round((totals.totalBudget * (appState.macrosPct.P / 100)) / 4);
-            const targetC = Math.round((totals.totalBudget * (appState.macrosPct.C / 100)) / 4);
-            const targetF = Math.round((totals.totalBudget * (appState.macrosPct.F / 100)) / 9);
+            const strictCapKcal = totals.totalBudget;
+            const safeTargetKcal = Math.max(300, Math.round(strictCapKcal * MENU_GENERATION_SAFETY_RATIO));
+
+            const targetP = Math.round((safeTargetKcal * (appState.macrosPct.P / 100)) / 4);
+            const targetC = Math.round((safeTargetKcal * (appState.macrosPct.C / 100)) / 4);
+            const targetF = Math.round((safeTargetKcal * (appState.macrosPct.F / 100)) / 9);
 
             const mealStructureMap = {
                 2: '2 comidas (Comida 1 / Desayuno-Almuerzo y Comida 2 / Cena)',
@@ -1816,31 +1929,38 @@
                 const prompt = `Eres un nutricionista deportivo práctico y preciso. Elabora un menú completo para el día repartido exactamente en ${mealStructureMap[mealCount] || `${mealCount} comidas`}, usando lo que el usuario indica que tiene en casa: "${homeText}".
 ${isRegenerate ? `Variante alternativa número ${menuVariationCounter}: propón una combinación distinta a la anterior (${previousTitles || 'otra distribución'}) manteniendo las mismas reglas.` : ''}
 
-Objetivos nutricionales diarios del usuario para hoy:
-- Calorías objetivo del día: ${totals.totalBudget} kcal (no superarlas; mejor quedar justo o ligeramente por debajo)
-- Proteína objetivo: ${targetP}g (${appState.macrosPct.P}%)
-- Carbohidratos objetivo: ${targetC}g (${appState.macrosPct.C}%)
-- Grasas objetivo: ${targetF}g (${appState.macrosPct.F}%)
+LÍMITE CALÓRICO ESTRICTO Y OBJETIVOS:
+- TOPE MÁXIMO ABSOLUTO DEL DÍA: ${strictCapKcal} kcal. NUNCA superes ${strictCapKcal} kcal en la suma de todas las comidas.
+- Apunta a dejar el total del menú alrededor de ${safeTargetKcal} kcal (entre ${Math.round(strictCapKcal * 0.92)} y ${strictCapKcal} kcal), nunca por encima de ${strictCapKcal} kcal. Si hay duda al sumar ingredientes, ajusta cantidades a la baja para quedarte por debajo o justo en el tope.
+- Proteína orientativa: ${targetP}g (${appState.macrosPct.P}%)
+- Carbohidratos orientativos: ${targetC}g (${appState.macrosPct.C}%)
+- Grasas orientativas: ${targetF}g (${appState.macrosPct.F}%)
 
 Pautas obligatorias:
 1. Genera exactamente ${mealCount} comidas en el array "meals". Cada comida debe desglosarse en "ingredients" (array de ingredientes individuales editables, por ejemplo pasta, queso, galletas, pollo, arroz, etc., cada uno con su cantidad exacta en "amount" y "unit" ("grams" o "units"), "kcal", "protein", "carbs", "fat").
 2. REGLA DE DULCES: PROHIBIDO poner dulces, galletas dulces, bollería, chocolate dulce o postres dulces en la CENA. Si hay que incluir algún dulce o capricho dulce, colócalo en el DESAYUNO o, en su defecto, en la COMIDA/ALMUERZO, nunca en la cena.
 3. Usa porciones realistas, habituales y fáciles de medir en casa (no cantidades desproporcionadas ni absurdas).
 4. "diaryCategory" debe ser uno de: "desayuno", "almuerzo", "cena" o "snacks".
-5. Asegura que la suma de calorías y macronutrientes de los ingredientes de las ${mealCount} comidas cuadre lo máximo posible con los objetivos del día.
+5. Verifica que la suma de "kcal" de todos los ingredientes de todas las comidas no supere ${strictCapKcal} kcal.
 
 Responde en español con un JSON que contenga:
 - "summary": 1 frase breve resumiendo el menú y el reparto de macros.
-- "totalKcal": suma total de kcal (número entero).
+- "totalKcal": suma total de kcal (número entero, <= ${strictCapKcal}).
 - "totalProtein": suma total de proteína en gramos (1 decimal).
 - "totalCarbs": suma total de carbohidratos en gramos (1 decimal).
 - "totalFat": suma total de grasas en gramos (1 decimal).
 - "meals": array de exactamente ${mealCount} objetos con "mealTitle", "diaryCategory", "kcal", "protein", "carbs", "fat" y "ingredients".`;
 
                 const data = await callGeminiDailyMenuAdvisor(localKey, prompt, menuVariationCounter);
-                currentGeneratedMenuData = recalculateMenuTotalsFromMeals(data);
+                data._autoAdjustedToCap = false;
+                currentGeneratedMenuData = recalculateMenuTotalsFromMeals(data, strictCapKcal, false);
                 renderGeneratedMenuView(currentGeneratedMenuData, totals, { targetP_grams: targetP, targetC_grams: targetC, targetF_grams: targetF });
-                showToast(isRegenerate ? 'Otro menú generado' : `Menú de ${currentGeneratedMenuData.meals.length} comidas generado`, '✨');
+                showToast(
+                    currentGeneratedMenuData._autoAdjustedToCap
+                        ? `Menú ajustado a ${currentGeneratedMenuData.totalKcal}/${strictCapKcal} kcal`
+                        : (isRegenerate ? 'Otro menú generado' : `Menú de ${currentGeneratedMenuData.meals.length} comidas generado`),
+                    '✨'
+                );
             } catch (err) {
                 console.error('Error generando menú diario:', err);
                 const detail = (err && err.message) ? err.message.slice(0, 110) : 'Error al generar el menú con Gemini';
@@ -2391,14 +2511,14 @@ Responde en español con un JSON que contenga:
             try {
                 const prompt = `Eres un asesor nutricional práctico y directo. El usuario quiere saber qué cenar hoy o qué cantidades exactas comer para no pasarse de su objetivo diario.
 Balance restante del día hoy:
-- Calorías restantes: ${rem.remainingKcal} kcal
+- Calorías restantes: ${rem.remainingKcal} kcal (NO superar ${Math.max(0, rem.remainingKcal)} kcal en la cena)
 - Proteína restante: ${rem.remP}g (consumido ${rem.currentP}g / objetivo ${rem.targetP}g)
 - Carbohidratos restantes: ${rem.remC}g (consumido ${rem.currentC}g / objetivo ${rem.targetC}g)
 - Grasas restantes: ${rem.remF}g (consumido ${rem.currentF}g / objetivo ${rem.targetF}g)
 
 Regla: evita dulces o postres dulces en la cena.
 ${userInput
-    ? `El usuario indica lo que tiene o va a cenar: "${userInput}". Calcula y ajusta las cantidades concretas (en gramos o unidades) de esos alimentos para quedarse por debajo o dentro de sus calorías restantes, priorizando cubrir macros deficitarios (especialmente proteína si falta) y minimizando los que ya están justos o excedidos.`
+    ? `El usuario indica lo que tiene o va a cenar: "${userInput}". Calcula y ajusta las cantidades concretas (en gramos o unidades) de esos alimentos para quedarse por debajo o dentro de sus calorías restantes (${rem.remainingKcal} kcal), priorizando cubrir macros deficitarios (especialmente proteína si falta) y minimizando los que ya están justos o excedidos.`
     : `El usuario no ha indicado alimentos concretos. Propón 3 opciones de cena fáciles y ligeras basadas en básicos habituales de nevera y despensa (sin dulces): yogures, queso batido, queso fresco, lácteos, ensaladas, latas de conserva, huevos o pollo/pavo.`
 }
 

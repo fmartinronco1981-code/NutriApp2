@@ -420,7 +420,7 @@
                     <span class="text-2xl">👤</span>
                     <div>
                         <h3 class="text-base font-bold text-slate-800">Datos Personales</h3>
-                        <p class="text-xs text-slate-400">Cálculo del TMB</p>
+                        <p class="text-xs text-slate-400">cálculo de TMB</p>
                     </div>
                 </div>
 
@@ -1466,10 +1466,6 @@
             ing.fat = Math.max(0, Math.round(((Number(ing.fat) || 0) * ratio) * 10) / 10);
         }
 
-        /**
-         * Recalcula totales del menú y, si se indica `maxAllowedKcal`, aplica ajuste
-         * determinista para que nunca supere el tope (+ tolerancia máxima).
-         */
         function recalculateMenuTotalsFromMeals(menuData, maxAllowedKcal = null, enforceStrictCap = false) {
             if (!menuData || !Array.isArray(menuData.meals)) return menuData;
 
@@ -1487,7 +1483,7 @@
                     let mF = 0;
 
                     meal.ingredients.forEach(ing => {
-                        const amt = Math.max(0.1, Number(ing.amount) || 1);
+                        const amt = Math.max(0, Number(ing.amount) || 0);
                         const kcal = Math.max(0, Math.round(Number(ing.kcal) || 0));
                         const prot = Math.max(0, Math.round((Number(ing.protein) || 0) * 10) / 10);
                         const carbs = Math.max(0, Math.round((Number(ing.carbs) || 0) * 10) / 10);
@@ -1533,7 +1529,6 @@
             let wasTrimmed = false;
             if (cap !== null && currentTotal > cap) {
                 wasTrimmed = true;
-                // Apuntamos ligeramente por debajo del tope para absorber redondeos cómodos
                 const targetCeiling = enforceStrictCap ? maxAllowedKcal : Math.max(300, maxAllowedKcal - 15);
                 let safetyPasses = 0;
 
@@ -1550,8 +1545,6 @@
                     safetyPasses++;
                 }
 
-                // Si tras redondear a múltiplos cómodos sigue por encima del tope duro,
-                // recortamos ingrediente a ingrediente desde el de mayor aporte calórico.
                 let finePasses = 0;
                 const hardLimit = enforceStrictCap ? maxAllowedKcal : (maxAllowedKcal + MAX_CALORIE_OVERRUN_TOLERANCE);
                 while (currentTotal > hardLimit && finePasses < 30) {
@@ -1607,6 +1600,9 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <span class="font-extrabold text-slate-800 text-xs">${Math.round(ing.kcal)} kcal</span>
+                            <button type="button" onclick="decrementMenuIngredientBy10(${mIdx}, ${iIdx})" title="Restar 10${ing.unit === 'grams' ? 'g' : 'ud'} a ${ing.name}" aria-label="Restar 10${ing.unit === 'grams' ? 'g' : 'ud'} a ${ing.name}" class="text-rose-700 hover:text-rose-900 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-1 rounded-lg text-xs font-extrabold leading-none transition active:scale-95">
+                                −
+                            </button>
                             <button type="button" onclick="openEditMenuIngredientModal(${mIdx}, ${iIdx})" title="Editar cantidad de ${ing.name}" aria-label="Editar cantidad de ${ing.name}" class="text-brand-700 hover:text-brand-900 bg-white hover:bg-brand-50 border border-slate-200 p-1.5 rounded-lg transition active:scale-95">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
                                     <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
@@ -1665,6 +1661,32 @@
                     </button>
                 </div>
             `;
+        }
+
+        function decrementMenuIngredientBy10(mealIdx, ingIdx) {
+            if (!currentGeneratedMenuData || !currentGeneratedMenuData.meals[mealIdx]) return;
+            const meal = currentGeneratedMenuData.meals[mealIdx];
+            const ing = meal.ingredients && meal.ingredients[ingIdx];
+            if (!ing) return;
+
+            const currentAmt = Math.max(0, Number(ing.amount) || 0);
+            if (currentAmt <= 0) return;
+
+            const step = ing.unit === 'units' ? 0.5 : 10;
+            const nextAmt = Math.max(0, Math.round((currentAmt - step) * 100) / 100);
+            const ratio = currentAmt > 0 ? (nextAmt / currentAmt) : 0;
+
+            ing.amount = nextAmt;
+            ing.kcal = Math.max(0, Math.round((Number(ing.kcal) || 0) * ratio));
+            ing.protein = Math.max(0, Math.round(((Number(ing.protein) || 0) * ratio) * 10) / 10);
+            ing.carbs = Math.max(0, Math.round(((Number(ing.carbs) || 0) * ratio) * 10) / 10);
+            ing.fat = Math.max(0, Math.round(((Number(ing.fat) || 0) * ratio) * 10) / 10);
+
+            currentGeneratedMenuData._autoAdjustedToCap = false;
+            recalculateMenuTotalsFromMeals(currentGeneratedMenuData);
+            renderApp();
+            const unitLabel = ing.unit === 'units' ? 'ud' : 'g';
+            showToast(`${ing.name}: ${nextAmt}${unitLabel} (${ing.kcal} kcal)`, '➖');
         }
 
         function openEditMenuIngredientModal(mealIdx, ingIdx) {

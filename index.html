@@ -345,6 +345,37 @@
                     </div>
                 </div>
 
+                <!-- Estimación rápida por IA (texto o voz + intensidad Suave/Medio/Alta) -->
+                <div class="bg-slate-50/90 border border-slate-200/80 rounded-xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-700">✨ Estimar sesión con IA</span>
+                        <span class="text-[10px] text-slate-400">Intensidad orientativa para el cálculo</span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-1.5" id="exIntensitySelector">
+                        <button type="button" data-intensity="suave" onclick="selectExerciseIntensity('suave')" class="ex-intensity-btn py-1.5 px-2 rounded-xl border text-xs font-bold transition active:scale-95 bg-sky-50/70 text-sky-700 border-sky-200 hover:bg-sky-100">
+                            Suave
+                        </button>
+                        <button type="button" data-intensity="medio" onclick="selectExerciseIntensity('medio')" class="ex-intensity-btn py-1.5 px-2 rounded-xl border text-xs font-extrabold transition active:scale-95 bg-amber-300 text-amber-950 border-amber-400 ring-2 ring-amber-200 shadow-2xs">
+                            Medio
+                        </button>
+                        <button type="button" data-intensity="alta" onclick="selectExerciseIntensity('alta')" class="ex-intensity-btn py-1.5 px-2 rounded-xl border text-xs font-bold transition active:scale-95 bg-rose-50/70 text-rose-700 border-rose-200 hover:bg-rose-100">
+                            Alta
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <input type="text" id="exAiInput" placeholder="Ej: 50 minutos de ciclo indoor o 40 min de body pump..." onkeydown="handleAiExerciseKey(event)" class="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <button type="button" id="exMicBtn" onclick="toggleExerciseVoiceInput()" title="Pulsa para hablar (no se corta solo)" aria-label="Micrófono para dictar sesión de ejercicio" class="w-9 h-9 rounded-xl bg-white hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 flex items-center justify-center text-sm shrink-0 transition active:scale-95">
+                            🎤
+                        </button>
+                        <button type="button" id="exAiBtn" onclick="estimateAndAddExerciseWithGemini()" title="Estimar calorías con IA y añadir sesión" class="px-3 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition active:scale-95 flex items-center gap-1 shadow-2xs">
+                            <span>✨ IA</span>
+                        </button>
+                    </div>
+                    <p id="exMicStatus" class="text-[11px] text-slate-400">Pulsa 🎤 para hablar, ciérralo y pulsa ✨ IA</p>
+                </div>
+
                 <form onsubmit="addExercise(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-xs font-medium text-slate-500 mb-1">Nombre actividad</label>
@@ -1462,11 +1493,9 @@
             const normQuery = normalizeFoodText(name);
             if (!normQuery) return null;
 
-            // 1. Coincidencia exacta normalizada
             const exact = MENU_GLOBAL_FOOD_DB.find(item => normalizeFoodText(item.name) === normQuery);
             if (exact) return exact;
 
-            // 2. Coincidencia por tokens principales
             const queryTokens = normQuery.split(' ').filter(t => t.length >= 3);
             if (!queryTokens.length) return null;
 
@@ -1513,7 +1542,6 @@
                 }
             }
 
-            // Incluir también básicos frecuentes de apoyo por si completan comidas o si no hubo coincidencias
             const stapleHints = [
                 'pechuga de pollo', 'pechuga de pavo', 'huevo de gallina', 'clara de huevo',
                 'yogur natural', 'queso cottage', 'queso fresco', 'atún enlatado',
@@ -1533,7 +1561,6 @@
                 }
             }
 
-            // Si aún quedan pocos, completar hasta ~80 entradas representativas
             for (const item of MENU_GLOBAL_FOOD_DB) {
                 if (matched.length >= 80) break;
                 if (!seenNames.has(item.name)) {
@@ -1554,9 +1581,6 @@
             { key: 'snacks', title: 'Snacks y Otros', icon: '🍎' }
         ];
 
-        // Margen máximo permitido por encima del tope de calorías (evita desvíos de +300 kcal)
-        const MAX_CALORIE_OVERRUN_TOLERANCE = 20;
-        // Objetivo interno de generación para dejar margen de seguridad frente a redondeos de IA
         const MENU_GENERATION_SAFETY_RATIO = 0.96;
 
         function getLocalDateStr(d = new Date()) {
@@ -1573,6 +1597,7 @@
             activeTab: 'tab-dieta',
             dietaSubtab: 'diario',
             menuMealCount: 4,
+            exerciseIntensity: 'medio',
             profile: {
                 sex: 'male',
                 age: null,
@@ -1616,6 +1641,7 @@
             populateProfileUI();
             updateSliderUI();
             updateMenuMealCountUI();
+            updateExerciseIntensityUI();
             syncHeaderVisibility();
             renderApp();
         };
@@ -1648,6 +1674,11 @@
                     const n = parseInt(savedMenuCount, 10);
                     if ([2, 3, 4, 5].includes(n)) appState.menuMealCount = n;
                 }
+
+                const savedExIntensity = localStorage.getItem('nd_ex_intensity');
+                if (savedExIntensity && ['suave', 'medio', 'alta'].includes(savedExIntensity)) {
+                    appState.exerciseIntensity = savedExIntensity;
+                }
             } catch (e) {
                 console.error('Error cargando localStorage', e);
             }
@@ -1663,6 +1694,7 @@
                 localStorage.setItem('nd_gemini_key', appState.geminiApiKey || '');
                 localStorage.setItem('nd_gemini_cache', JSON.stringify(appState.geminiCache || {}));
                 localStorage.setItem('nd_menu_meal_count', String(appState.menuMealCount || 4));
+                localStorage.setItem('nd_ex_intensity', appState.exerciseIntensity || 'medio');
             } catch (e) {
                 console.error('Error guardando en localStorage', e);
             }
@@ -2065,7 +2097,8 @@
             ing.fat = Math.max(0, Math.round(((Number(ing.fat) || 0) * ratio) * 10) / 10);
         }
 
-        function recalculateMenuTotalsFromMeals(menuData, maxAllowedKcal = null, enforceStrictCap = false) {
+        // Recalcula sumas de comidas y del menú SIN modificar otros ingredientes al editar manualmente
+        function recalculateMenuTotalsFromMeals(menuData, maxAllowedKcal = null, allowAutoCapTrim = false) {
             if (!menuData || !Array.isArray(menuData.meals)) return menuData;
 
             const computeSums = () => {
@@ -2121,17 +2154,12 @@
             };
 
             let currentTotal = computeSums();
-            const cap = typeof maxAllowedKcal === 'number' && maxAllowedKcal > 0
-                ? (enforceStrictCap ? maxAllowedKcal : maxAllowedKcal + MAX_CALORIE_OVERRUN_TOLERANCE)
-                : null;
 
-            let wasTrimmed = false;
-            if (cap !== null && currentTotal > cap) {
-                wasTrimmed = true;
-                const targetCeiling = enforceStrictCap ? maxAllowedKcal : Math.max(300, maxAllowedKcal - 15);
+            if (allowAutoCapTrim && typeof maxAllowedKcal === 'number' && maxAllowedKcal > 0 && currentTotal > maxAllowedKcal) {
+                const targetCeiling = Math.max(300, maxAllowedKcal - 10);
                 let safetyPasses = 0;
 
-                while (currentTotal > cap && safetyPasses < 6) {
+                while (currentTotal > maxAllowedKcal && safetyPasses < 6) {
                     const factor = Math.max(0.45, (targetCeiling / Math.max(1, currentTotal)));
                     menuData.meals.forEach(meal => {
                         (meal.ingredients || []).forEach(ing => {
@@ -2145,8 +2173,7 @@
                 }
 
                 let finePasses = 0;
-                const hardLimit = enforceStrictCap ? maxAllowedKcal : (maxAllowedKcal + MAX_CALORIE_OVERRUN_TOLERANCE);
-                while (currentTotal > hardLimit && finePasses < 30) {
+                while (currentTotal > maxAllowedKcal && finePasses < 30) {
                     let heaviestIng = null;
                     menuData.meals.forEach(meal => {
                         (meal.ingredients || []).forEach(ing => {
@@ -2156,7 +2183,7 @@
                         });
                     });
                     if (!heaviestIng || (heaviestIng.kcal || 0) <= 5) break;
-                    const deficitKcal = currentTotal - hardLimit;
+                    const deficitKcal = currentTotal - maxAllowedKcal;
                     const keepRatio = Math.max(0.5, ((heaviestIng.kcal - deficitKcal - 5) / Math.max(1, heaviestIng.kcal)));
                     scaleIngredientToFactor(heaviestIng, keepRatio);
                     currentTotal = computeSums();
@@ -2164,9 +2191,6 @@
                 }
             }
 
-            if (wasTrimmed) {
-                menuData._autoAdjustedToCap = true;
-            }
             return menuData;
         }
 
@@ -2174,18 +2198,16 @@
             const resultBox = document.getElementById('menuGeneratedResult');
             if (!resultBox || !menuData || !Array.isArray(menuData.meals)) return;
 
-            recalculateMenuTotalsFromMeals(menuData, totals.totalBudget, false);
+            recalculateMenuTotalsFromMeals(menuData, null, false);
 
-            const diffVsCap = menuData.totalKcal - totals.totalBudget;
+            const diffVsTarget = menuData.totalKcal - totals.totalBudget;
             let statusBadgeHtml = '';
-            if (diffVsCap > MAX_CALORIE_OVERRUN_TOLERANCE) {
-                statusBadgeHtml = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">+${diffVsCap} kcal sobre tope</span>`;
-            } else if (diffVsCap > 0) {
-                statusBadgeHtml = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">+${diffVsCap} kcal (margen)</span>`;
-            } else if (diffVsCap < 0) {
-                statusBadgeHtml = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">${diffVsCap} kcal bajo tope</span>`;
+            if (diffVsTarget > 0) {
+                statusBadgeHtml = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">+${diffVsTarget} kcal pasadas</span>`;
+            } else if (diffVsTarget < 0) {
+                statusBadgeHtml = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">${diffVsTarget} kcal</span>`;
             } else {
-                statusBadgeHtml = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Justo en tope</span>`;
+                statusBadgeHtml = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">0 kcal</span>`;
             }
 
             const mealsHtml = menuData.meals.map((m, mIdx) => {
@@ -2235,10 +2257,6 @@
                 `;
             }).join('');
 
-            const adjustmentNote = menuData._autoAdjustedToCap
-                ? `<p class="text-[11px] text-amber-800 bg-amber-50/90 border border-amber-200/80 rounded-lg px-2.5 py-1 font-medium">Raciones ajustadas automáticamente para no superar el tope de ${totals.totalBudget} kcal.</p>`
-                : '';
-
             resultBox.innerHTML = `
                 <div class="bg-brand-50 border border-brand-200 rounded-2xl p-3.5 space-y-2 text-xs">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -2253,7 +2271,6 @@
                         <span class="text-amber-700">C: ${menuData.totalCarbs}g / ${targets.targetC_grams}g</span>
                         <span class="text-sky-700">G: ${menuData.totalFat}g / ${targets.targetF_grams}g</span>
                     </div>
-                    ${adjustmentNote}
                     ${menuData.summary ? `<p class="text-[11px] text-brand-800 pt-1 border-t border-brand-200/70">${menuData.summary}</p>` : ''}
                 </div>
                 ${mealsHtml}
@@ -2300,8 +2317,7 @@
                 ing.fat = Math.max(0, Math.round(((Number(ing.fat) || 0) * ratio) * 10) / 10);
             }
 
-            currentGeneratedMenuData._autoAdjustedToCap = false;
-            recalculateMenuTotalsFromMeals(currentGeneratedMenuData);
+            recalculateMenuTotalsFromMeals(currentGeneratedMenuData, null, false);
             renderApp();
             const unitLabel = isUnits ? 'ud' : 'g';
             showToast(`${ing.name}: ${nextAmt}${unitLabel} (${ing.kcal} kcal)`, direction > 0 ? '➕' : '➖');
@@ -2387,8 +2403,7 @@
             ing.carbs = Math.max(0, Math.round(unitC * newAmt * 10) / 10);
             ing.fat = Math.max(0, Math.round(unitF * newAmt * 10) / 10);
 
-            currentGeneratedMenuData._autoAdjustedToCap = false;
-            recalculateMenuTotalsFromMeals(currentGeneratedMenuData);
+            recalculateMenuTotalsFromMeals(currentGeneratedMenuData, null, false);
             closeEditMenuIngredientModal();
             renderApp();
             showToast(`${ing.name} actualizado a ${ing.amount}${ing.unit === 'grams' ? 'g' : 'ud'}`, '✏️');
@@ -2600,15 +2615,9 @@ Responde en español con un JSON que contenga:
 - "meals": array de exactamente ${mealCount} objetos con "mealTitle", "diaryCategory", "kcal", "protein", "carbs", "fat" y "ingredients".`;
 
                 const data = await callGeminiDailyMenuAdvisor(localKey, prompt, menuVariationCounter);
-                data._autoAdjustedToCap = false;
-                currentGeneratedMenuData = recalculateMenuTotalsFromMeals(data, strictCapKcal, false);
+                currentGeneratedMenuData = recalculateMenuTotalsFromMeals(data, strictCapKcal, true);
                 renderGeneratedMenuView(currentGeneratedMenuData, totals, { targetP_grams: targetP, targetC_grams: targetC, targetF_grams: targetF });
-                showToast(
-                    currentGeneratedMenuData._autoAdjustedToCap
-                        ? `Menú ajustado a ${currentGeneratedMenuData.totalKcal}/${strictCapKcal} kcal`
-                        : (isRegenerate ? 'Otro menú generado' : `Menú de ${currentGeneratedMenuData.meals.length} comidas generado`),
-                    '✨'
-                );
+                showToast(isRegenerate ? 'Otro menú generado' : `Menú de ${currentGeneratedMenuData.meals.length} comidas generado`, '✨');
             } catch (err) {
                 console.error('Error generando menú diario:', err);
                 const detail = (err && err.message) ? err.message.slice(0, 110) : 'Error al generar el menú con Gemini';
@@ -2858,24 +2867,24 @@ Responde en español con un JSON que contenga:
                                         <div class="pr-1 min-w-0">
                                             <div class="flex items-center gap-1.5 flex-wrap">
                                                 <span class="font-semibold text-slate-700 text-sm">${item.name}</span>
-                                                ${item.brand ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">🛒 ${item.brand}</span>` : ''}
+                                                ${item.brand ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${item.brand}</span>` : ''}
                                             </div>
-                                            <span class="text-slate-400 text-[11px]">
-                                                ${item.amount} ${item.unit === 'grams' ? 'g' : 'ud'} • P: ${item.protein}g | C: ${item.carbs}g | G: ${item.fat}g
-                                            </span>
+                                            <div class="text-[11px] text-slate-400">
+                                                ${item.amount}${item.unit === 'grams' ? 'g' : ' ud'} · P: <strong class="text-rose-600">${item.protein}g</strong> · C: <strong class="text-amber-600">${item.carbs}g</strong> · G: <strong class="text-sky-600">${item.fat}g</strong>
+                                            </div>
                                         </div>
-                                        <div class="flex items-center gap-1 shrink-0">
-                                            <span class="font-bold text-slate-800 text-xs sm:text-sm mr-0.5">${Math.round(item.kcal)} kcal</span>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <span class="font-bold text-slate-800 text-xs">${Math.round(item.kcal)} kcal</span>
                                             ${showPencil ? `
-                                                <button type="button" onclick="openEditScannedGramsModal('${cat.key}', ${idx})" title="Editar gramos consumidos" aria-label="Editar gramos consumidos" class="text-brand-600 hover:text-brand-800 hover:bg-brand-50 p-1 rounded-lg transition">
+                                                <button type="button" onclick="openEditScannedGramsModal('${cat.key}', ${idx})" title="Editar gramos o cantidad consumida" aria-label="Editar gramos o cantidad consumida" class="text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 p-1.5 rounded-lg transition">
                                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
                                                         <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
                                                     </svg>
                                                 </button>
                                             ` : ''}
-                                            <button type="button" onclick="deleteFoodItem('${cat.key}', ${idx})" title="Eliminar" aria-label="Eliminar alimento" class="text-rose-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                                            <button type="button" onclick="removeFoodItem('${cat.key}', ${idx})" class="text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 p-1.5 rounded-lg transition" title="Eliminar">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                                    <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8z" clip-rule="evenodd" />
                                                 </svg>
                                             </button>
                                         </div>
@@ -2886,18 +2895,197 @@ Responde en español con un JSON que contenga:
                     </div>
                 `;
             });
-
             container.innerHTML = html;
 
             MEAL_CATEGORIES.forEach(c => {
                 const el = document.getElementById(`geminiInput-${c.key}`);
-                if (el && preservedInputs[c.key] !== undefined) {
+                if (el && preservedInputs[c.key] !== undefined && preservedInputs[c.key] !== '') {
                     el.value = preservedInputs[c.key];
                 }
             });
         }
 
-        // ================= ¿QUÉ CENO HOY? (SUGERENCIA ORIENTATIVA) =================
+        function startMoveMeal(categoryKey) {
+            const dayLog = getDayLog(appState.currentDate);
+            if (!dayLog.meals[categoryKey] || dayLog.meals[categoryKey].length === 0) {
+                showToast('Este turno no tiene alimentos para mover', '⚠️');
+                return;
+            }
+            pendingMoveMeal = categoryKey;
+            renderApp();
+            const catObj = MEAL_CATEGORIES.find(c => c.key === categoryKey);
+            showToast(`Selecciona el turno destino para ${catObj ? catObj.title : 'el turno'}`, '↔️');
+        }
+
+        function cancelMoveMeal() {
+            pendingMoveMeal = null;
+            renderApp();
+            showToast('Movimiento cancelado', 'ℹ️');
+        }
+
+        function completeMoveMealTo(targetCategoryKey) {
+            if (!pendingMoveMeal || pendingMoveMeal === targetCategoryKey) return;
+            const dayLog = getDayLog(appState.currentDate);
+            const sourceItems = dayLog.meals[pendingMoveMeal] || [];
+            if (sourceItems.length === 0) {
+                pendingMoveMeal = null;
+                renderApp();
+                return;
+            }
+
+            if (!dayLog.meals[targetCategoryKey]) dayLog.meals[targetCategoryKey] = [];
+            dayLog.meals[targetCategoryKey].push(...sourceItems);
+            dayLog.meals[pendingMoveMeal] = [];
+
+            const srcObj = MEAL_CATEGORIES.find(c => c.key === pendingMoveMeal);
+            const dstObj = MEAL_CATEGORIES.find(c => c.key === targetCategoryKey);
+            pendingMoveMeal = null;
+
+            saveStorage();
+            renderApp();
+            showToast(`Movido ${srcObj ? srcObj.title : 'turno'} a ${dstObj ? dstObj.title : 'destino'}`, '✅');
+        }
+
+        function openCloneMealModal(categoryKey) {
+            const dayLog = getDayLog(appState.currentDate);
+            if (!dayLog.meals[categoryKey] || dayLog.meals[categoryKey].length === 0) {
+                showToast('Este turno no tiene alimentos para clonar', '⚠️');
+                return;
+            }
+            cloningSourceCategory = categoryKey;
+            const srcObj = MEAL_CATEGORIES.find(c => c.key === categoryKey);
+            document.getElementById('cloneMealModalTitle').textContent = `Clonar ${srcObj ? srcObj.title : 'Comida'}`;
+            document.getElementById('cloneTargetDate').value = appState.currentDate;
+            document.getElementById('cloneTargetCategory').value = categoryKey;
+            document.getElementById('cloneMealModal').classList.remove('hidden');
+        }
+
+        function closeCloneMealModal() {
+            document.getElementById('cloneMealModal').classList.add('hidden');
+            cloningSourceCategory = null;
+        }
+
+        function confirmCloneMealToDate(e) {
+            e.preventDefault();
+            if (!cloningSourceCategory) return;
+
+            const targetDate = document.getElementById('cloneTargetDate').value;
+            const targetCat = document.getElementById('cloneTargetCategory').value;
+            if (!targetDate) return;
+
+            const sourceDay = getDayLog(appState.currentDate);
+            const itemsToClone = sourceDay.meals[cloningSourceCategory] || [];
+            if (itemsToClone.length === 0) {
+                closeCloneMealModal();
+                return;
+            }
+
+            const targetDay = getDayLog(targetDate);
+            if (!targetDay.meals[targetCat]) targetDay.meals[targetCat] = [];
+            const clonedCopies = itemsToClone.map(item => ({ ...item }));
+            targetDay.meals[targetCat].push(...clonedCopies);
+
+            saveStorage();
+            closeCloneMealModal();
+            renderApp();
+
+            const dstObj = MEAL_CATEGORIES.find(c => c.key === targetCat);
+            showToast(`Clonados ${clonedCopies.length} alimentos a ${dstObj ? dstObj.title : targetCat} (${targetDate})`, '📋');
+        }
+
+        function saveMealAsTemplate(categoryKey) {
+            const dayLog = getDayLog(appState.currentDate);
+            const items = dayLog.meals[categoryKey] || [];
+            if (items.length === 0) {
+                showToast('Añade primero algún alimento a este turno', '⚠️');
+                return;
+            }
+            const catObj = MEAL_CATEGORIES.find(c => c.key === categoryKey);
+            const totalKcal = Math.round(items.reduce((s, i) => s + (i.kcal || 0), 0));
+            const totalP = Math.round(items.reduce((s, i) => s + (i.protein || 0), 0) * 10) / 10;
+            const totalC = Math.round(items.reduce((s, i) => s + (i.carbs || 0), 0) * 10) / 10;
+            const totalF = Math.round(items.reduce((s, i) => s + (i.fat || 0), 0) * 10) / 10;
+
+            const defaultTitle = `${catObj ? catObj.title : 'Comida'} (${totalKcal} kcal)`;
+            const customTitle = prompt('Nombre de la comida favorita:', defaultTitle);
+            if (customTitle === null) return;
+            const name = (customTitle || defaultTitle).trim();
+
+            appState.mealTemplates.unshift({
+                id: 'tpl_' + Date.now(),
+                name,
+                sourceCategory: categoryKey,
+                kcal: totalKcal,
+                protein: totalP,
+                carbs: totalC,
+                fat: totalF,
+                items: items.map(i => ({ ...i }))
+            });
+            saveStorage();
+            showToast(`Guardada "${name}" en Favoritos`, '★');
+        }
+
+        function openFavoritesModal() {
+            document.getElementById('favTargetCategory').value = presetMealCategoryForModal || 'desayuno';
+            renderFavoritesList();
+            document.getElementById('favoritesModal').classList.remove('hidden');
+        }
+
+        function closeFavoritesModal() {
+            document.getElementById('favoritesModal').classList.add('hidden');
+        }
+
+        function renderFavoritesList() {
+            const container = document.getElementById('favoritesListContainer');
+            if (!appState.mealTemplates || appState.mealTemplates.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 italic">Aún no tienes comidas favoritas guardadas. Usa "★ Guardar" en cualquier comida.</div>`;
+                return;
+            }
+
+            container.innerHTML = appState.mealTemplates.map((tpl, idx) => `
+                <div class="p-3 bg-slate-50 hover:bg-brand-50/50 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2 transition">
+                    <div class="min-w-0">
+                        <div class="font-bold text-slate-800 text-xs sm:text-sm truncate">${tpl.name}</div>
+                        <div class="text-[11px] text-slate-500">
+                            ${tpl.items.length} alimentos · <strong class="text-brand-700">${Math.round(tpl.kcal)} kcal</strong> · P:${tpl.protein}g C:${tpl.carbs}g G:${tpl.fat}g
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="applyFavoriteTemplate(${idx})" class="bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition active:scale-95">
+                            Usar
+                        </button>
+                        <button type="button" onclick="deleteFavoriteTemplate(${idx})" class="text-rose-500 hover:text-rose-700 bg-white hover:bg-rose-50 border border-slate-200 p-1.5 rounded-lg transition" title="Borrar favorita">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function applyFavoriteTemplate(index) {
+            const tpl = appState.mealTemplates[index];
+            if (!tpl || !Array.isArray(tpl.items)) return;
+            const targetCat = document.getElementById('favTargetCategory').value;
+            const dayLog = getDayLog(appState.currentDate);
+            if (!dayLog.meals[targetCat]) dayLog.meals[targetCat] = [];
+            const copies = tpl.items.map(i => ({ ...i }));
+            dayLog.meals[targetCat].push(...copies);
+
+            saveStorage();
+            closeFavoritesModal();
+            renderApp();
+            const catObj = MEAL_CATEGORIES.find(c => c.key === targetCat);
+            showToast(`Insertada "${tpl.name}" en ${catObj ? catObj.title : targetCat}`, '★');
+        }
+
+        function deleteFavoriteTemplate(index) {
+            appState.mealTemplates.splice(index, 1);
+            saveStorage();
+            renderFavoritesList();
+            showToast('Favorita eliminada', '🗑️');
+        }
+
+        // ================= ¿QUÉ CENO HOY? (SUGERENCIA / CÁLCULO SIN TOCAR EL DIARIO) =================
         let dinnerMicActive = false;
         let dinnerSpeechRecognition = null;
         let dinnerMicBaseText = '';
@@ -2963,7 +3151,7 @@ Responde en español con un JSON que contenga:
             recognition.onerror = function(event) {
                 if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
                     stopDinnerMicCleanly(false);
-                    showToast('Permiso de micrófono denegado en el navegador', '⚠️');
+                    showToast('Permiso de micrófono denegado', '⚠️');
                 }
             };
 
@@ -2992,16 +3180,14 @@ Responde en español con un JSON que contenga:
         function toggleDinnerVoiceInput() {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRecognition) {
-                showToast('Tu navegador no soporta dictado por voz. Escríbelo en el campo.', '⚠️');
+                showToast('Tu navegador no soporta dictado por voz', '⚠️');
                 return;
             }
-
             if (dinnerMicActive) {
                 stopDinnerMicCleanly(true);
                 showToast('Micrófono cerrado. Pulsa Sugerir', '🔔');
                 return;
             }
-
             stopDinnerMicCleanly(false);
             const inputEl = document.getElementById('dinnerPromptInput');
             dinnerMicBaseText = (inputEl ? inputEl.value : '').trim();
@@ -3021,49 +3207,31 @@ Responde en español con un JSON que contenga:
             }
         }
 
-        function getRemainingDayBudgetAndMacros() {
+        function openWhatDinnerModal() {
             const totals = calculateDayTotals(appState.currentDate);
             const targetP = Math.round((totals.totalBudget * (appState.macrosPct.P / 100)) / 4);
             const targetC = Math.round((totals.totalBudget * (appState.macrosPct.C / 100)) / 4);
             const targetF = Math.round((totals.totalBudget * (appState.macrosPct.F / 100)) / 9);
 
-            return {
-                remKcal: totals.totalBudget - totals.consumedKcal,
-                remP: Math.round((targetP - totals.currentP) * 10) / 10,
-                remC: Math.round((targetC - totals.currentC) * 10) / 10,
-                remF: Math.round((targetF - totals.currentF) * 10) / 10
-            };
-        }
+            const remKcal = totals.totalBudget - totals.consumedKcal;
+            const remP = Math.round((targetP - totals.currentP) * 10) / 10;
+            const remC = Math.round((targetC - totals.currentC) * 10) / 10;
+            const remF = Math.round((targetF - totals.currentF) * 10) / 10;
 
-        function renderDinnerRemainingSummary() {
-            const rem = getRemainingDayBudgetAndMacros();
-            const el = document.getElementById('dinnerRemainingSummary');
-            if (!el) return;
-
-            const kcalClass = rem.remKcal >= 0 ? 'text-brand-700' : 'text-rose-600';
-            el.innerHTML = `
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-bold text-slate-700">Te queda hoy (antes de cenar):</span>
-                    <span class="font-extrabold ${kcalClass}">${rem.remKcal} kcal</span>
-                </div>
-                <div class="flex flex-wrap gap-3 text-[11px] font-semibold text-slate-600 pt-0.5">
-                    <span>Proteína: <strong class="${rem.remP >= 0 ? 'text-rose-600' : 'text-rose-700'}">${rem.remP}g</strong></span>
-                    <span>Carbos: <strong class="${rem.remC >= 0 ? 'text-amber-600' : 'text-amber-700'}">${rem.remC}g</strong></span>
-                    <span>Grasas: <strong class="${rem.remF >= 0 ? 'text-sky-600' : 'text-sky-700'}">${rem.remF}g</strong></span>
+            document.getElementById('dinnerRemainingSummary').innerHTML = `
+                <div class="font-bold text-slate-800">Restante hoy (${appState.currentDate}): <span class="${remKcal < 0 ? 'text-rose-600' : 'text-brand-700'}">${remKcal} kcal</span></div>
+                <div class="text-[11px] text-slate-600 flex flex-wrap gap-3 pt-0.5">
+                    <span>P restante: <strong class="text-rose-600">${remP}g</strong></span>
+                    <span>C restante: <strong class="text-amber-600">${remC}g</strong></span>
+                    <span>G restante: <strong class="text-sky-600">${remF}g</strong></span>
                 </div>
             `;
-        }
-
-        function openWhatDinnerModal() {
-            stopManualMicCleanly(false);
-            renderDinnerRemainingSummary();
             document.getElementById('dinnerSuggestionResult').innerHTML = '';
             document.getElementById('whatDinnerModal').classList.remove('hidden');
-            updateDinnerMicUI();
         }
 
         function closeWhatDinnerModal() {
-            stopDinnerMicCleanly(false);
+            if (dinnerMicActive) stopDinnerMicCleanly(false);
             document.getElementById('whatDinnerModal').classList.add('hidden');
         }
 
@@ -3086,12 +3254,13 @@ Responde en español con un JSON que contenga:
                     body: JSON.stringify({
                         contents: [{ parts: [{ text: prompt }] }],
                         generationConfig: {
-                            temperature: 0.45,
+                            temperature: 0.4,
                             responseMimeType: 'application/json',
                             responseSchema: {
                                 type: 'OBJECT',
                                 properties: {
-                                    note: { type: 'STRING' },
+                                    headline: { type: 'STRING' },
+                                    advice: { type: 'STRING' },
                                     options: {
                                         type: 'ARRAY',
                                         items: {
@@ -3102,13 +3271,16 @@ Responde en español con un JSON que contenga:
                                                 protein: { type: 'NUMBER' },
                                                 carbs: { type: 'NUMBER' },
                                                 fat: { type: 'NUMBER' },
-                                                itemsSummary: { type: 'STRING' }
+                                                ingredients: {
+                                                    type: 'ARRAY',
+                                                    items: { type: 'STRING' }
+                                                }
                                             },
-                                            required: ['title', 'kcal', 'protein', 'carbs', 'fat', 'itemsSummary']
+                                            required: ['title', 'kcal', 'protein', 'carbs', 'fat', 'ingredients']
                                         }
                                     }
                                 },
-                                required: ['note', 'options']
+                                required: ['headline', 'advice', 'options']
                             }
                         }
                     })
@@ -3132,7 +3304,7 @@ Responde en español con un JSON que contenga:
                 }
             }
 
-            throw lastError || new Error('No se pudo generar sugerencia de cena');
+            throw lastError || new Error('No se pudo obtener sugerencia de cena');
         }
 
         async function requestDinnerSuggestionsWithGemini() {
@@ -3147,43 +3319,69 @@ Responde en español con un JSON que contenga:
                 return;
             }
 
-            const rem = getRemainingDayBudgetAndMacros();
-            const userHint = (document.getElementById('dinnerPromptInput')?.value || '').trim();
+            const totals = calculateDayTotals(appState.currentDate);
+            const targetP = Math.round((totals.totalBudget * (appState.macrosPct.P / 100)) / 4);
+            const targetC = Math.round((totals.totalBudget * (appState.macrosPct.C / 100)) / 4);
+            const targetF = Math.round((totals.totalBudget * (appState.macrosPct.F / 100)) / 9);
+
+            const remKcal = totals.totalBudget - totals.consumedKcal;
+            const remP = Math.round((targetP - totals.currentP) * 10) / 10;
+            const remC = Math.round((targetC - totals.currentC) * 10) / 10;
+            const remF = Math.round((targetF - totals.currentF) * 10) / 10;
+
+            const userPreference = (document.getElementById('dinnerPromptInput')?.value || '').trim();
             const btn = document.getElementById('dinnerSuggestBtn');
-            const out = document.getElementById('dinnerSuggestionResult');
+            const outBox = document.getElementById('dinnerSuggestionResult');
 
             btn.disabled = true;
-            btn.innerHTML = '<span>Calculando...</span>';
-            out.innerHTML = `<div class="text-xs text-slate-500 text-center py-2">Calculando opciones orientativas según lo que te queda...</div>`;
+            btn.innerHTML = '<span>Calculando cena...</span>';
+            outBox.innerHTML = `<div class="text-xs text-slate-500 text-center py-3">Consultando sugerencia de cena según tus macros restantes...</div>`;
 
             try {
-                const prompt = `Eres un nutricionista práctico. Solo das SUGERENCIAS ORIENTATIVAS para la cena (nunca modificas ningún diario).
-Lo que le queda hoy al usuario antes de cenar:
-- Calorías restantes: ${rem.remKcal} kcal
-- Proteína restante: ${rem.remP}g
-- Carbohidratos restantes: ${rem.remC}g
-- Grasas restantes: ${rem.remF}g
+                const prompt = `Eres un nutricionista deportivo práctico. El usuario pregunta qué cenar hoy o qué cantidades tomar para cenar, basándose en lo que le queda hoy (esto es solo una consulta orientativa, NO modifica su diario).
+Datos de hoy (${appState.currentDate}):
+- Objetivo diario total: ${totals.totalBudget} kcal | Consumido hasta ahora: ${totals.consumedKcal} kcal | Restante: ${remKcal} kcal.
+- Proteína restante aproximada: ${remP}g (objetivo ${targetP}g, ya lleva ${totals.currentP}g).
+- Carbohidratos restantes aproximados: ${remC}g (objetivo ${targetC}g, ya lleva ${totals.currentC}g).
+- Grasas restantes aproximadas: ${remF}g (objetivo ${targetF}g, ya lleva ${totals.currentF}g).
+${userPreference ? `Lo que el usuario indica/tiene/piensa cenar: "${userPreference}". Calcula las cantidades exactas en gramos/unidades de esos alimentos para ajustarse lo mejor posible a las calorías y macros restantes (o propón opciones basadas en ello).` : 'El usuario no ha indicado alimentos concretos: propón 2 opciones de cena sencillas, reales y ajustadas a sus calorías y macros restantes.'}
 
-${userHint
-    ? `El usuario indica qué quiere o tiene para cenar: "${userHint}". Calcula las cantidades orientativas concretas de esos alimentos (y si falta algo clave para cuadrar mejor, indícalo) para acercarse lo mejor posible a lo que le queda hoy.`
-    : `El usuario no indicó alimentos concretos. Propón 2 o 3 cenas prácticas y realistas que encajen bien en las calorías y macros restantes de hoy.`}
+REGLA DE DULCES: NUNCA sugieras dulces, postres dulces, galletas dulces ni chocolate dulce para la cena.
 
-Responde en español con un JSON que contenga:
-- "note": breve explicación orientativa (1 frase).
-- "options": array de 1 a 3 opciones, cada una con:
-  - "title": nombre corto de la opción de cena
-  - "kcal": calorías estimadas (número)
-  - "protein": gramos de proteína (número)
-  - "carbs": gramos de carbohidratos (número)
-  - "fat": gramos de grasa (número)
-  - "itemsSummary": detalle claro de cada alimento y cantidad (ej: "200g queso batido 0% + 1 lata atún al natural (56g escurrido) + 2 tortitas de arroz")`;
+Responde en español con JSON que contenga:
+- "headline": título corto de la recomendación.
+- "advice": 1 frase breve con criterio nutricional.
+- "options": array de 1 a 2 opciones, cada una con "title", "kcal" (entero), "protein" (1 decimal), "carbs" (1 decimal), "fat" (1 decimal) y "ingredients" (array de strings con cantidad y alimento, ej: "150g pechuga de pollo a la plancha").`;
 
                 const data = await callGeminiDinnerAdvisor(localKey, prompt);
-                renderDinnerSuggestions(data);
+                outBox.innerHTML = `
+                    <div class="bg-brand-50/70 border border-brand-200 rounded-xl p-3 space-y-2 text-xs">
+                        <div class="font-bold text-brand-900">${data.headline}</div>
+                        <p class="text-slate-700 text-[11px]">${data.advice}</p>
+                        <div class="space-y-2 pt-1">
+                            ${data.options.map((opt, i) => `
+                                <div class="bg-white rounded-xl p-3 border border-slate-200/80 space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-bold text-slate-800 text-xs">${i + 1}. ${opt.title}</span>
+                                        <span class="font-extrabold text-brand-600 text-xs shrink-0">${Math.round(opt.kcal)} kcal</span>
+                                    </div>
+                                    <div class="text-[11px] font-semibold flex flex-wrap gap-2.5">
+                                        <span class="text-rose-600">P: ${opt.protein}g</span>
+                                        <span class="text-amber-600">C: ${opt.carbs}g</span>
+                                        <span class="text-sky-600">G: ${opt.fat}g</span>
+                                    </div>
+                                    <ul class="list-disc list-inside text-[11px] text-slate-600 space-y-0.5 pt-0.5">
+                                        ${(opt.ingredients || []).map(ing => `<li>${ing}</li>`).join('')}
+                                    </ul>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
             } catch (err) {
                 console.error('Error en sugerencia de cena:', err);
-                const detail = (err && err.message) ? err.message.slice(0, 100) : 'Error al consultar con Gemini';
-                out.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-700 font-medium">${detail}</div>`;
+                const detail = (err && err.message) ? err.message.slice(0, 100) : 'No se pudo obtener sugerencia';
+                outBox.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-700">${detail}</div>`;
                 showToast(detail, '⚠️');
             } finally {
                 btn.disabled = false;
@@ -3191,33 +3389,7 @@ Responde en español con un JSON que contenga:
             }
         }
 
-        function renderDinnerSuggestions(data) {
-            const out = document.getElementById('dinnerSuggestionResult');
-            if (!out || !data || !Array.isArray(data.options)) return;
-
-            const cardsHtml = data.options.map((opt, idx) => `
-                <div class="bg-brand-50/60 border border-brand-200/80 rounded-xl p-3 space-y-1.5 text-xs">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-bold text-slate-800">${idx + 1}. ${opt.title}</span>
-                        <span class="font-extrabold text-brand-700 shrink-0">${Math.round(opt.kcal || 0)} kcal</span>
-                    </div>
-                    <p class="text-[11px] text-slate-700 leading-relaxed">${opt.itemsSummary}</p>
-                    <div class="flex gap-3 text-[11px] font-semibold pt-1 border-t border-brand-200/60">
-                        <span class="text-rose-600">P: ${opt.protein}g</span>
-                        <span class="text-amber-600">C: ${opt.carbs}g</span>
-                        <span class="text-sky-600">G: ${opt.fat}g</span>
-                    </div>
-                </div>
-            `).join('');
-
-            out.innerHTML = `
-                ${data.note ? `<p class="text-[11px] text-slate-500 italic">${data.note}</p>` : ''}
-                ${cardsHtml}
-                <p class="text-[10px] text-slate-400 text-center">Sugerencia orientativa · No se ha guardado nada en tu diario</p>
-            `;
-        }
-
-        // ================= MICRÓFONO MANUAL PARA TURNOS DEL DIARIO =================
+        // ================= MICRÓFONO MANUAL SIN AUTOCORTE + PITIDO AL CERRAR =================
         let manualMicActive = false;
         let manualMicCategory = null;
         let manualSpeechRecognition = null;
@@ -3233,7 +3405,7 @@ Responde en español con un JSON que contenga:
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = 'sine';
-                osc.frequency.setValueAtTime(660, ctx.currentTime);
+                osc.frequency.setValueAtTime(740, ctx.currentTime);
                 gain.gain.setValueAtTime(0.08, ctx.currentTime);
                 gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
                 osc.connect(gain);
@@ -3246,6 +3418,7 @@ Responde en español con un JSON que contenga:
 
         function stopManualMicCleanly(withBeep = true) {
             const wasActive = manualMicActive;
+            const prevCat = manualMicCategory;
             manualMicActive = false;
             manualMicCategory = null;
             clearTimeout(manualMicRestartTimer);
@@ -3257,29 +3430,35 @@ Responde en español con un JSON que contenga:
             if (wasActive && withBeep) {
                 playMicCloseBeep();
             }
-            updateAllMealMicButtonsUI();
+            if (wasActive && prevCat) {
+                updateMealMicButtonsUI(prevCat);
+            }
         }
 
-        function updateAllMealMicButtonsUI() {
+        function updateMealMicButtonsUI(activeCat = null) {
             MEAL_CATEGORIES.forEach(c => {
-                const isThis = manualMicActive && manualMicCategory === c.key;
                 const btn = document.getElementById(`micBtn-${c.key}`);
                 const status = document.getElementById(`micStatus-${c.key}`);
+                const isThisActive = manualMicActive && manualMicCategory === c.key;
                 if (btn) {
-                    btn.className = isThis
-                        ? 'w-8 h-8 rounded-lg bg-rose-600 text-white border border-rose-700 flex items-center justify-center text-sm shrink-0 animate-pulse'
-                        : 'w-8 h-8 rounded-lg bg-white hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 flex items-center justify-center text-sm shrink-0 transition active:scale-95';
-                    btn.innerHTML = isThis ? '⏹️' : '🎤';
-                    btn.title = isThis ? 'Pulsa para detener el micrófono' : 'Pulsa para hablar (no se corta solo)';
-                    btn.setAttribute('aria-label', isThis ? 'Detener micrófono' : 'Iniciar micrófono');
+                    btn.className = isThisActive
+                        ? 'w-8 h-8 rounded-lg bg-rose-600 text-white border-rose-700 flex items-center justify-center text-sm shrink-0 animate-pulse'
+                        : 'w-8 h-8 rounded-lg bg-white hover:bg-brand-50 text-slate-700 hover:text-brand-700 border-slate-200 border flex items-center justify-center text-sm shrink-0 transition active:scale-95';
+                    btn.innerHTML = isThisActive ? '⏹️' : '🎤';
+                    btn.title = isThisActive ? 'Pulsa para detener el micrófono' : 'Pulsa para hablar (no se corta solo)';
+                    btn.setAttribute('aria-label', isThisActive ? 'Detener micrófono' : 'Iniciar micrófono');
                 }
                 if (status) {
-                    status.className = isThis ? 'text-[11px] text-rose-600 font-semibold truncate' : 'text-[11px] text-slate-400 truncate';
-                    status.textContent = isThis
+                    status.className = isThisActive ? 'text-rose-600 font-semibold truncate' : 'text-slate-400 truncate';
+                    status.textContent = isThisActive
                         ? 'Grabando... vuelve a pulsar el micro al terminar'
                         : 'Pulsa 🎤 para hablar, ciérralo y pulsa ✨ IA';
                 }
             });
+            if (activeCat) {
+                const inputEl = document.getElementById(`geminiInput-${activeCat}`);
+                if (inputEl && manualMicActive) inputEl.focus();
+            }
         }
 
         function createMealRecognitionInstance(categoryKey) {
@@ -3327,7 +3506,7 @@ Responde en español con un JSON que contenga:
                     }, 120);
                 } else {
                     manualSpeechRecognition = null;
-                    updateAllMealMicButtonsUI();
+                    updateMealMicButtonsUI();
                 }
             };
 
@@ -3337,13 +3516,13 @@ Responde en español con un JSON que contenga:
         function toggleVoiceMealInput(categoryKey) {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRecognition) {
-                showToast('Tu navegador no soporta dictado por voz. Escríbelo en el campo.', '⚠️');
+                showToast('Tu navegador no soporta dictado por voz. Escríbelo en la caja.', '⚠️');
                 return;
             }
 
             if (manualMicActive && manualMicCategory === categoryKey) {
                 stopManualMicCleanly(true);
-                showToast('Micrófono cerrado. Pulsa ✨ IA para guardar', '🔔');
+                showToast('Micrófono cerrado. Pulsa ✨ IA para calcular y guardar', '🔔');
                 return;
             }
 
@@ -3356,7 +3535,7 @@ Responde en español con un JSON que contenga:
 
             const recognition = createMealRecognitionInstance(categoryKey);
             manualSpeechRecognition = recognition;
-            updateAllMealMicButtonsUI();
+            updateMealMicButtonsUI(categoryKey);
 
             try {
                 recognition.start();
@@ -3367,167 +3546,21 @@ Responde en español con un JSON que contenga:
             }
         }
 
-        function handleGeminiMealKey(e, categoryKey) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                estimateAndAddMealWithGemini(categoryKey);
-            }
-        }
-
-        async function callGeminiMealEstimator(apiKey, prompt) {
-            const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
-            let lastError = null;
-
-            for (const modelName of models) {
-                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-                const res = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }],
-                        generationConfig: {
-                            temperature: 0.2,
-                            responseMimeType: 'application/json',
-                            responseSchema: {
-                                type: 'OBJECT',
-                                properties: {
-                                    items: {
-                                        type: 'ARRAY',
-                                        items: {
-                                            type: 'OBJECT',
-                                            properties: {
-                                                name: { type: 'STRING' },
-                                                amount: { type: 'NUMBER' },
-                                                unit: { type: 'STRING', enum: ['grams', 'units'] },
-                                                kcal: { type: 'NUMBER' },
-                                                protein: { type: 'NUMBER' },
-                                                carbs: { type: 'NUMBER' },
-                                                fat: { type: 'NUMBER' }
-                                            },
-                                            required: ['name', 'amount', 'unit', 'kcal', 'protein', 'carbs', 'fat']
-                                        }
-                                    }
-                                },
-                                required: ['items']
-                            }
-                        }
-                    })
-                });
-
-                const data = await res.json().catch(() => ({}));
-                if (res.ok) {
-                    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-                    const parsed = JSON.parse(rawText);
-                    if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-                        return parsed.items;
-                    }
-                    lastError = new Error('Gemini no devolvió alimentos');
-                    continue;
-                }
-
-                const msg = data?.error?.message || `HTTP ${res.status}`;
-                lastError = new Error(`${modelName}: ${msg}`);
-                if (res.status === 400 && msg.toLowerCase().includes('api key')) {
-                    throw lastError;
-                }
-            }
-
-            throw lastError || new Error('No se pudo conectar con Gemini');
-        }
-
-        async function estimateAndAddMealWithGemini(categoryKey) {
-            if (manualMicActive) {
-                stopManualMicCleanly(true);
-                await new Promise(resolve => setTimeout(resolve, 180));
-            }
-
-            const localKey = (appState.geminiApiKey || window.GEMINI_API_KEY || '').trim();
-            if (!localKey) {
-                showToast('Pon tu Gemini API Key en la pestaña Perfil', '⚠️');
-                return;
-            }
-
-            const inputEl = document.getElementById(`geminiInput-${categoryKey}`);
-            const text = (inputEl ? inputEl.value : '').trim();
-            if (!text) {
-                showToast('Escribe o dicta lo que has comido primero', '⚠️');
-                return;
-            }
-
-            const btn = document.getElementById(`geminiBtn-${categoryKey}`);
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = '<span>...</span>';
-            }
-
-            try {
-                const cacheKey = `${categoryKey}::${text.toLowerCase().replace(/\s+/g, ' ').trim()}`;
-                let items = appState.geminiCache[cacheKey];
-
-                if (!Array.isArray(items) || items.length === 0) {
-                    const catObj = MEAL_CATEGORIES.find(c => c.key === categoryKey);
-                    const mealLabel = catObj ? catObj.title : categoryKey;
-                    const prompt = `Eres un nutricionista preciso. Analiza la siguiente comida (${mealLabel}): "${text}".
-Devuelve un JSON con "items" (array de cada alimento mencionado).
-Para cada alimento indica:
-- "name": nombre claro y conciso del alimento
-- "amount": cantidad numérica estimada (si el usuario no indica cantidad, usa una ración estándar realista, por ejemplo 100g o 1 unidad)
-- "unit": "grams" o "units"
-- "kcal": calorías estimadas totales para esa cantidad (número)
-- "protein": gramos de proteína estimados para esa cantidad (número, 1 decimal)
-- "carbs": gramos de carbohidratos estimados para esa cantidad (número, 1 decimal)
-- "fat": gramos de grasa estimados para esa cantidad (número, 1 decimal)`;
-
-                    items = await callGeminiMealEstimator(localKey, prompt);
-                    appState.geminiCache[cacheKey] = items;
-                    saveStorage();
-                }
-
-                const dayLog = getDayLog(appState.currentDate);
-                const sanitizedItems = [];
-                items.forEach(it => {
-                    const cleanItem = {
-                        name: String(it.name || text).trim(),
-                        brand: 'IA',
-                        amount: Math.max(0.1, Number(it.amount) || 1),
-                        unit: it.unit === 'units' ? 'units' : 'grams',
-                        kcal: Math.max(0, Math.round(Number(it.kcal) || 0)),
-                        protein: Math.max(0, Math.round((Number(it.protein) || 0) * 10) / 10),
-                        carbs: Math.max(0, Math.round((Number(it.carbs) || 0) * 10) / 10),
-                        fat: Math.max(0, Math.round((Number(it.fat) || 0) * 10) / 10)
-                    };
-                    dayLog.meals[categoryKey].push(cleanItem);
-                    sanitizedItems.push(cleanItem);
-                });
-
-                aiFeedbackByMeal[`${appState.currentDate}::${categoryKey}`] = {
-                    items: sanitizedItems
-                };
-
-                saveStorage();
-                if (inputEl) inputEl.value = '';
-                renderApp();
-                const totalAddedKcal = sanitizedItems.reduce((s, x) => s + x.kcal, 0);
-                showToast(`Guardado (${sanitizedItems.length} ítem${sanitizedItems.length > 1 ? 's' : ''}, ${totalAddedKcal} kcal)`, '✨');
-            } catch (err) {
-                console.error('Error estimando comida con Gemini:', err);
-                const detail = (err && err.message) ? err.message.slice(0, 95) : 'Error al consultar Gemini';
-                showToast(detail, '⚠️');
-            } finally {
-                const currentBtn = document.getElementById(`geminiBtn-${categoryKey}`);
-                if (currentBtn) {
-                    currentBtn.disabled = false;
-                    currentBtn.innerHTML = '<span>✨ IA</span>';
-                }
-            }
-        }
-
-        // ================= ESCÁNER DE CÁMARA / IMAGEN CON GEMINI =================
-        function openAiScanModal(categoryKey = null) {
-            stopManualMicCleanly(false);
-            if (categoryKey) {
-                document.getElementById('aiScanMealCategory').value = categoryKey;
-            }
+        // ================= CÁMARA / ESCÁNER IA CON REVISIÓN Y EDICIÓN ANTES DE GUARDAR =================
+        function openAiScanModal(categoryKey = 'desayuno') {
+            presetMealCategoryForModal = categoryKey;
+            document.getElementById('aiScanMealCategory').value = categoryKey;
+            document.getElementById('aiScanContextNote').value = '';
+            document.getElementById('aiScanCameraInput').value = '';
+            document.getElementById('aiScanGalleryInput').value = '';
+            scanImageBase64 = null;
+            scanImageMimeType = 'image/jpeg';
+            editableScanRows = [];
+            document.getElementById('aiScanPreviewBox').classList.add('hidden');
+            document.getElementById('aiScanPreviewImg').src = '';
+            document.getElementById('aiScanEditableSection').classList.add('hidden');
+            document.getElementById('aiScanEditableRows').innerHTML = '';
+            document.getElementById('aiScanSaveBtn').classList.add('hidden');
             document.getElementById('aiScanModal').classList.remove('hidden');
         }
 
@@ -3535,115 +3568,76 @@ Para cada alimento indica:
             document.getElementById('aiScanModal').classList.add('hidden');
         }
 
-        function onAiScanImageSelected(event) {
+        function resizeImageFileToDataUrl(file, maxDim = 1152, quality = 0.8) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    const img = new Image();
+                    img.onload = function() {
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w >= h) {
+                                h = Math.round((h * maxDim) / w);
+                                w = maxDim;
+                            } else {
+                                w = Math.round((w * maxDim) / h);
+                                h = maxDim;
+                            }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                        resolve(dataUrl);
+                    };
+                    img.onerror = reject;
+                    img.src = ev.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function onAiScanImageSelected(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
+            try {
+                const dataUrl = await resizeImageFileToDataUrl(file, 1152, 0.82);
+                const commaIdx = dataUrl.indexOf(',');
+                scanImageBase64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : '';
+                scanImageMimeType = 'image/jpeg';
 
-            scanImageMimeType = file.type || 'image/jpeg';
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const dataUrl = e.target.result || '';
-                const parts = String(dataUrl).split(',');
-                scanImageBase64 = parts.length > 1 ? parts[1] : null;
-
-                const previewImg = document.getElementById('aiScanPreviewImg');
-                previewImg.src = dataUrl;
+                document.getElementById('aiScanPreviewImg').src = dataUrl;
                 document.getElementById('aiScanPreviewBox').classList.remove('hidden');
-
-                if (scanImageBase64) {
-                    analyzeScanImageWithGemini();
-                }
-            };
-            reader.readAsDataURL(file);
-            event.target.value = '';
-        }
-
-        function renderEditableScanRows() {
-            const container = document.getElementById('aiScanEditableRows');
-            const section = document.getElementById('aiScanEditableSection');
-            const saveBtn = document.getElementById('aiScanSaveBtn');
-
-            if (!editableScanRows.length) {
-                section.classList.add('hidden');
-                saveBtn.classList.add('hidden');
-                container.innerHTML = '';
-                return;
-            }
-
-            section.classList.remove('hidden');
-            saveBtn.classList.remove('hidden');
-
-            container.innerHTML = editableScanRows.map((row, idx) => `
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2 text-xs">
-                    <div class="flex items-center gap-1.5">
-                        <input type="text" value="${row.name.replace(/"/g, '&quot;')}" oninput="updateScanRowField(${idx}, 'name', this.value)" placeholder="Alimento o producto" class="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                        <input type="number" step="any" min="0.1" value="${row.amount}" oninput="updateScanRowField(${idx}, 'amount', this.value)" class="w-16 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-800 text-right focus:outline-none focus:ring-2 focus:ring-brand-500">
-                        <select onchange="updateScanRowField(${idx}, 'unit', this.value)" class="bg-white border border-slate-200 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                            <option value="grams" ${row.unit === 'grams' ? 'selected' : ''}>g</option>
-                            <option value="units" ${row.unit === 'units' ? 'selected' : ''}>ud</option>
-                        </select>
-                        <button type="button" onclick="removeEditableScanRow(${idx})" title="Quitar fila" class="text-rose-500 hover:text-rose-700 px-1.5 py-1 rounded-lg hover:bg-rose-50 font-bold">✕</button>
-                    </div>
-                    <div class="grid grid-cols-4 gap-1.5">
-                        <div>
-                            <label class="block text-[10px] font-bold text-brand-700 mb-0.5">Kcal</label>
-                            <input type="number" step="any" min="0" value="${row.kcal}" oninput="updateScanRowField(${idx}, 'kcal', this.value)" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-bold text-rose-600 mb-0.5">Prot (g)</label>
-                            <input type="number" step="any" min="0" value="${row.protein}" oninput="updateScanRowField(${idx}, 'protein', this.value)" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-bold text-amber-600 mb-0.5">Carbs (g)</label>
-                            <input type="number" step="any" min="0" value="${row.carbs}" oninput="updateScanRowField(${idx}, 'carbs', this.value)" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-bold text-sky-600 mb-0.5">Grasa (g)</label>
-                            <input type="number" step="any" min="0" value="${row.fat}" oninput="updateScanRowField(${idx}, 'fat', this.value)" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                        </div>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function updateScanRowField(idx, field, val) {
-            if (!editableScanRows[idx]) return;
-            if (field === 'name' || field === 'unit') {
-                editableScanRows[idx][field] = val;
-            } else {
-                editableScanRows[idx][field] = parseFloat(val) || 0;
+                editableScanRows = [];
+                document.getElementById('aiScanEditableSection').classList.add('hidden');
+                document.getElementById('aiScanSaveBtn').classList.add('hidden');
+            } catch (err) {
+                console.error('Error cargando imagen de escáner:', err);
+                showToast('No se pudo cargar la imagen seleccionada', '⚠️');
             }
         }
 
-        function addEditableScanRow() {
-            editableScanRows.push({
-                name: 'Nuevo alimento',
-                amount: 100,
-                unit: 'grams',
-                kcal: 0,
-                protein: 0,
-                carbs: 0,
-                fat: 0
-            });
-            renderEditableScanRows();
-        }
-
-        function removeEditableScanRow(idx) {
-            editableScanRows.splice(idx, 1);
-            renderEditableScanRows();
-        }
-
-        async function callGeminiVisionScanner(apiKey, base64Data, mimeType, noteText) {
-            const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+        async function callGeminiImageScanner(apiKey, base64Data, mimeType, noteText) {
+            const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
             let lastError = null;
 
-            const prompt = `Eres un nutricionista y lector de etiquetas nutricionales muy preciso. Analiza la imagen adjunta (puede ser una foto de alimentos/platos o una tabla/etiqueta nutricional).
-${noteText ? `Contexto adicional indicado por el usuario: "${noteText}".` : ''}
-
-Devuelve un JSON con "items" (array de cada alimento o producto detectado).
-Si es una etiqueta nutricional: usa los valores exactos de la etiqueta para la ración o los 100g indicados (y si el usuario indicó un peso/ración, ajusta en consecuencia).
-Si es una foto de comida/alimento: estima cantidad ("amount" y "unit": "grams" o "units"), "kcal", "protein", "carbs" y "fat".
-Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
+            const prompt = `Analiza esta imagen de comida, plato o tabla/etiqueta nutricional. Identifica cada alimento o porción visible/indicada y estima o lee su cantidad, calorías totales y macronutrientes (proteína, carbohidratos, grasas en gramos).
+${noteText ? `Contexto adicional del usuario: "${noteText}".` : ''}
+Si es una etiqueta nutricional por 100g y el usuario no indicó otra ración, usa amount=100 y unit="grams" (o la porción indicada si aparece).
+Si es un plato o alimento sin etiqueta, estima una ración realista en gramos ("grams") o unidades ("units").
+Responde en español exclusivamente con un JSON que contenga:
+- "items": array de objetos con:
+  - "name": nombre claro del alimento
+  - "amount": número > 0
+  - "unit": "grams" o "units"
+  - "kcal": calorías totales de esa cantidad (número)
+  - "protein": gramos de proteína (número, hasta 1 decimal)
+  - "carbs": gramos de carbohidratos (número, hasta 1 decimal)
+  - "fat": gramos de grasas (número, hasta 1 decimal)`;
 
             for (const modelName of models) {
                 const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -3693,7 +3687,7 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
                     if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
                         return parsed.items;
                     }
-                    lastError = new Error('No se detectaron alimentos o macros en la imagen');
+                    lastError = new Error('No se detectaron alimentos en la imagen');
                     continue;
                 }
 
@@ -3704,17 +3698,17 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
                 }
             }
 
-            throw lastError || new Error('No se pudo analizar la imagen con Gemini');
+            throw lastError || new Error('Error analizando imagen con Gemini');
         }
 
         async function analyzeScanImageWithGemini() {
+            if (!scanImageBase64) {
+                showToast('Primero toma o sube una foto', '⚠️');
+                return;
+            }
             const localKey = (appState.geminiApiKey || window.GEMINI_API_KEY || '').trim();
             if (!localKey) {
                 showToast('Pon tu Gemini API Key en la pestaña Perfil', '⚠️');
-                return;
-            }
-            if (!scanImageBase64) {
-                showToast('Selecciona o toma una foto primero', '⚠️');
                 return;
             }
 
@@ -3724,9 +3718,9 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
 
             try {
                 const noteText = (document.getElementById('aiScanContextNote')?.value || '').trim();
-                const detected = await callGeminiVisionScanner(localKey, scanImageBase64, scanImageMimeType, noteText);
+                const detected = await callGeminiImageScanner(localKey, scanImageBase64, scanImageMimeType, noteText);
                 editableScanRows = detected.map(it => ({
-                    name: String(it.name || 'Alimento escaneado').trim(),
+                    name: String(it.name || 'Alimento').trim(),
                     amount: Math.max(0.1, Number(it.amount) || 100),
                     unit: it.unit === 'units' ? 'units' : 'grams',
                     kcal: Math.max(0, Math.round(Number(it.kcal) || 0)),
@@ -3735,10 +3729,12 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
                     fat: Math.max(0, Math.round((Number(it.fat) || 0) * 10) / 10)
                 }));
                 renderEditableScanRows();
-                showToast(`Detectados ${editableScanRows.length} ítem${editableScanRows.length > 1 ? 's' : ''}. Revísalos y guarda`, '📷');
+                document.getElementById('aiScanEditableSection').classList.remove('hidden');
+                document.getElementById('aiScanSaveBtn').classList.remove('hidden');
+                showToast(`Detectados ${editableScanRows.length} ítems. Revísalos y guarda`, '✨');
             } catch (err) {
                 console.error('Error escaneando imagen:', err);
-                const detail = (err && err.message) ? err.message.slice(0, 95) : 'Error al analizar la imagen';
+                const detail = (err && err.message) ? err.message.slice(0, 100) : 'Error al analizar imagen';
                 showToast(detail, '⚠️');
             } finally {
                 btn.disabled = false;
@@ -3746,245 +3742,308 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
             }
         }
 
-        function saveEditableScanItems() {
-            if (!editableScanRows.length) {
-                showToast('No hay ítems para guardar', '⚠️');
-                return;
-            }
-            const catKey = document.getElementById('aiScanMealCategory').value || 'almuerzo';
-            const dayLog = getDayLog(appState.currentDate);
-            const savedList = [];
-
-            editableScanRows.forEach(row => {
-                const clean = {
-                    name: String(row.name || 'Alimento escaneado').trim() || 'Alimento escaneado',
-                    brand: 'Escáner IA',
-                    amount: Math.max(0.1, Number(row.amount) || 100),
-                    unit: row.unit === 'units' ? 'units' : 'grams',
-                    kcal: Math.max(0, Math.round(Number(row.kcal) || 0)),
-                    protein: Math.max(0, Math.round((Number(row.protein) || 0) * 10) / 10),
-                    carbs: Math.max(0, Math.round((Number(row.carbs) || 0) * 10) / 10),
-                    fat: Math.max(0, Math.round((Number(row.fat) || 0) * 10) / 10)
-                };
-                dayLog.meals[catKey].push(clean);
-                savedList.push(clean);
+        function syncEditableScanRowsFromDom() {
+            const container = document.getElementById('aiScanEditableRows');
+            if (!container) return;
+            const cards = container.querySelectorAll('[data-scan-row]');
+            const updated = [];
+            cards.forEach(card => {
+                const name = (card.querySelector('.scan-row-name')?.value || '').trim();
+                const amount = Math.max(0.1, parseFloat(card.querySelector('.scan-row-amount')?.value) || 1);
+                const unit = card.querySelector('.scan-row-unit')?.value === 'units' ? 'units' : 'grams';
+                const kcal = Math.max(0, Math.round(parseFloat(card.querySelector('.scan-row-kcal')?.value) || 0));
+                const protein = Math.max(0, Math.round((parseFloat(card.querySelector('.scan-row-p')?.value) || 0) * 10) / 10);
+                const carbs = Math.max(0, Math.round((parseFloat(card.querySelector('.scan-row-c')?.value) || 0) * 10) / 10);
+                const fat = Math.max(0, Math.round((parseFloat(card.querySelector('.scan-row-f')?.value) || 0) * 10) / 10);
+                updated.push({ name: name || 'Alimento', amount, unit, kcal, protein, carbs, fat });
             });
-
-            aiFeedbackByMeal[`${appState.currentDate}::${catKey}`] = { items: savedList };
-            saveStorage();
-            closeAiScanModal();
-            renderApp();
-            const totalKcal = savedList.reduce((s, x) => s + x.kcal, 0);
-            showToast(`Guardado (${savedList.length} ítem${savedList.length > 1 ? 's' : ''}, ${totalKcal} kcal)`, '✅');
+            editableScanRows = updated;
         }
 
-        // ================= MOVE & CLONE MEAL =================
-        function startMoveMeal(categoryKey) {
-            const dayLog = getDayLog(appState.currentDate);
-            const items = dayLog.meals[categoryKey] || [];
-            if (items.length === 0) {
-                showToast('Este turno está vacío', '⚠️');
-                return;
-            }
-            if (pendingMoveMeal === categoryKey) {
-                cancelMoveMeal();
-                return;
-            }
-            pendingMoveMeal = categoryKey;
-            const catObj = MEAL_CATEGORIES.find(c => c.key === categoryKey);
-            showToast(`Selecciona el turno donde mover ${catObj ? catObj.title : 'el turno'}`, '↔️');
-            renderApp();
-        }
-
-        function cancelMoveMeal() {
-            pendingMoveMeal = null;
-            renderApp();
-        }
-
-        function completeMoveMealTo(targetCategoryKey) {
-            if (!pendingMoveMeal || pendingMoveMeal === targetCategoryKey) return;
-            const dayLog = getDayLog(appState.currentDate);
-            const sourceItems = dayLog.meals[pendingMoveMeal] || [];
-            if (sourceItems.length === 0) {
-                pendingMoveMeal = null;
-                renderApp();
-                return;
-            }
-            dayLog.meals[targetCategoryKey] = [...dayLog.meals[targetCategoryKey], ...sourceItems];
-            dayLog.meals[pendingMoveMeal] = [];
-
-            const srcObj = MEAL_CATEGORIES.find(c => c.key === pendingMoveMeal);
-            const dstObj = MEAL_CATEGORIES.find(c => c.key === targetCategoryKey);
-            pendingMoveMeal = null;
-            saveStorage();
-            renderApp();
-            showToast(`Movido de ${srcObj ? srcObj.title : ''} a ${dstObj ? dstObj.title : ''}`, '✅');
-        }
-
-        function openCloneMealModal(categoryKey) {
-            const dayLog = getDayLog(appState.currentDate);
-            const items = dayLog.meals[categoryKey] || [];
-            if (items.length === 0) {
-                showToast('No hay alimentos en este turno para clonar', '⚠️');
-                return;
-            }
-            cloningSourceCategory = categoryKey;
-            const catObj = MEAL_CATEGORIES.find(c => c.key === categoryKey);
-            document.getElementById('cloneMealModalTitle').textContent = `Clonar ${catObj ? catObj.title : 'Comida'}`;
-            document.getElementById('cloneTargetDate').value = appState.currentDate;
-            document.getElementById('cloneTargetCategory').value = categoryKey;
-            document.getElementById('cloneMealModal').classList.remove('hidden');
-        }
-
-        function closeCloneMealModal() {
-            document.getElementById('cloneMealModal').classList.add('hidden');
-            cloningSourceCategory = null;
-        }
-
-        function confirmCloneMealToDate(e) {
-            e.preventDefault();
-            if (!cloningSourceCategory) return;
-
-            const targetDate = document.getElementById('cloneTargetDate').value;
-            const targetCat = document.getElementById('cloneTargetCategory').value;
-            if (!targetDate || !targetCat) return;
-
-            const sourceLog = getDayLog(appState.currentDate);
-            const sourceItems = sourceLog.meals[cloningSourceCategory] || [];
-            if (sourceItems.length === 0) {
-                showToast('El turno de origen no tiene alimentos', '⚠️');
-                return;
-            }
-
-            const targetLog = getDayLog(targetDate);
-            const clonedCopies = sourceItems.map(item => ({ ...item }));
-            targetLog.meals[targetCat] = [...targetLog.meals[targetCat], ...clonedCopies];
-
-            saveStorage();
-            closeCloneMealModal();
-            renderApp();
-            const dstObj = MEAL_CATEGORIES.find(c => c.key === targetCat);
-            showToast(`Clonado a ${dstObj ? dstObj.title : targetCat} (${targetDate})`, '📋');
-        }
-
-        // ================= FAVORITE MEAL TEMPLATES =================
-        function saveMealAsTemplate(categoryKey) {
-            const dayLog = getDayLog(appState.currentDate);
-            const items = dayLog.meals[categoryKey] || [];
-            if (items.length === 0) {
-                showToast('Añade alimentos antes de guardar en favoritos', '⚠️');
-                return;
-            }
-            const catObj = MEAL_CATEGORIES.find(c => c.key === categoryKey);
-            const defaultTitle = `${catObj ? catObj.title : 'Comida'} (${items.map(i => i.name).slice(0, 2).join(', ')})`;
-            const tplName = prompt('Nombre para esta comida favorita:', defaultTitle);
-            if (!tplName || !tplName.trim()) return;
-
-            const totalKcal = Math.round(items.reduce((s, i) => s + (i.kcal || 0), 0));
-            const totalP = Math.round(items.reduce((s, i) => s + (i.protein || 0), 0) * 10) / 10;
-            const totalC = Math.round(items.reduce((s, i) => s + (i.carbs || 0), 0) * 10) / 10;
-            const totalF = Math.round(items.reduce((s, i) => s + (i.fat || 0), 0) * 10) / 10;
-
-            appState.mealTemplates.unshift({
-                id: 'tpl_' + Date.now(),
-                name: tplName.trim(),
-                defaultCategory: categoryKey,
-                kcal: totalKcal,
-                protein: totalP,
-                carbs: totalC,
-                fat: totalF,
-                items: items.map(i => ({ ...i }))
+        function addEditableScanRow() {
+            syncEditableScanRowsFromDom();
+            editableScanRows.push({
+                name: '',
+                amount: 100,
+                unit: 'grams',
+                kcal: 0,
+                protein: 0,
+                carbs: 0,
+                fat: 0
             });
-
-            saveStorage();
-            showToast('Guardado en Favoritos', '★');
+            renderEditableScanRows();
+            document.getElementById('aiScanEditableSection').classList.remove('hidden');
+            document.getElementById('aiScanSaveBtn').classList.remove('hidden');
         }
 
-        function openFavoritesModal() {
-            const activeMealKey = presetMealCategoryForModal || 'desayuno';
-            document.getElementById('favTargetCategory').value = activeMealKey;
-            renderFavoritesList();
-            document.getElementById('favoritesModal').classList.remove('hidden');
-        }
-
-        function closeFavoritesModal() {
-            document.getElementById('favoritesModal').classList.add('hidden');
-        }
-
-        function renderFavoritesList() {
-            const container = document.getElementById('favoritesListContainer');
-            if (!appState.mealTemplates || appState.mealTemplates.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-400 italic text-center py-6">Aún no tienes comidas guardadas en favoritos. Usa "★ Guardar" en cualquier comida del día.</p>`;
-                return;
+        function removeEditableScanRow(idx) {
+            syncEditableScanRowsFromDom();
+            editableScanRows.splice(idx, 1);
+            renderEditableScanRows();
+            if (editableScanRows.length === 0) {
+                document.getElementById('aiScanSaveBtn').classList.add('hidden');
             }
+        }
 
-            container.innerHTML = appState.mealTemplates.map((tpl, idx) => `
-                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <div class="font-bold text-xs sm:text-sm text-slate-800 truncate">${tpl.name}</div>
-                        <div class="text-[11px] text-slate-500">
-                            <strong class="text-brand-700">${tpl.kcal} kcal</strong> · P:${tpl.protein}g C:${tpl.carbs}g G:${tpl.fat}g (${tpl.items.length} ítems)
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="applyFavoriteTemplate(${idx})" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg transition active:scale-95">
-                            Insertar
-                        </button>
-                        <button type="button" onclick="deleteFavoriteTemplate(${idx})" title="Borrar favorita" class="text-rose-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition">
+        function renderEditableScanRows() {
+            const container = document.getElementById('aiScanEditableRows');
+            if (!container) return;
+            container.innerHTML = editableScanRows.map((row, idx) => `
+                <div data-scan-row="${idx}" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2 text-xs">
+                    <div class="flex items-center gap-1.5">
+                        <input type="text" value="${row.name.replace(/"/g, '&quot;')}" placeholder="Nombre del alimento" class="scan-row-name flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <button type="button" onclick="removeEditableScanRow(${idx})" class="text-rose-500 hover:text-rose-700 bg-white hover:bg-rose-50 border border-slate-200 px-2 py-1.5 rounded-lg text-xs font-bold shrink-0" title="Quitar fila">
                             ✕
                         </button>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1.5">
+                        <div>
+                            <label class="block text-[10px] text-slate-500 font-medium">Cant.</label>
+                            <input type="number" step="any" min="0.1" value="${row.amount}" class="scan-row-amount w-full bg-white border border-slate-200 rounded-lg px-1.5 py-1 text-xs font-semibold text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-500 font-medium">Ud</label>
+                            <select class="scan-row-unit w-full bg-white border border-slate-200 rounded-lg px-1 py-1 text-xs font-semibold text-slate-800">
+                                <option value="grams" ${row.unit === 'grams' ? 'selected' : ''}>g</option>
+                                <option value="units" ${row.unit === 'units' ? 'selected' : ''}>ud</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-brand-700 font-semibold">Kcal</label>
+                            <input type="number" step="any" min="0" value="${row.kcal}" class="scan-row-kcal w-full bg-white border border-slate-200 rounded-lg px-1.5 py-1 text-xs font-bold text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-rose-600 font-semibold">P (g)</label>
+                            <input type="number" step="any" min="0" value="${row.protein}" class="scan-row-p w-full bg-white border border-slate-200 rounded-lg px-1.5 py-1 text-xs text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-amber-600 font-semibold">C / G</label>
+                            <div class="flex gap-1">
+                                <input type="number" step="any" min="0" value="${row.carbs}" title="Carbos (g)" class="scan-row-c w-1/2 min-w-0 bg-white border border-slate-200 rounded-lg px-1 py-1 text-[11px] text-slate-800">
+                                <input type="number" step="any" min="0" value="${row.fat}" title="Grasas (g)" class="scan-row-f w-1/2 min-w-0 bg-white border border-slate-200 rounded-lg px-1 py-1 text-[11px] text-slate-800">
+                            </div>
+                        </div>
                     </div>
                 </div>
             `).join('');
         }
 
-        function applyFavoriteTemplate(idx) {
-            const tpl = appState.mealTemplates[idx];
-            if (!tpl || !Array.isArray(tpl.items)) return;
-            const targetCat = document.getElementById('favTargetCategory').value || tpl.defaultCategory || 'desayuno';
+        function saveEditableScanItems() {
+            syncEditableScanRowsFromDom();
+            const validRows = editableScanRows.filter(r => r.name && r.name.trim().length > 0);
+            if (validRows.length === 0) {
+                showToast('Añade o rellena al menos un alimento', '⚠️');
+                return;
+            }
+            const targetCat = document.getElementById('aiScanMealCategory').value || 'desayuno';
             const dayLog = getDayLog(appState.currentDate);
-            dayLog.meals[targetCat] = [...dayLog.meals[targetCat], ...tpl.items.map(i => ({ ...i }))];
+            if (!dayLog.meals[targetCat]) dayLog.meals[targetCat] = [];
+
+            validRows.forEach(r => {
+                dayLog.meals[targetCat].push({
+                    name: r.name.trim(),
+                    brand: 'Escáner IA',
+                    amount: r.amount,
+                    unit: r.unit,
+                    kcal: r.kcal,
+                    protein: r.protein,
+                    carbs: r.carbs,
+                    fat: r.fat
+                });
+            });
 
             saveStorage();
-            closeFavoritesModal();
+            closeAiScanModal();
             renderApp();
             const catObj = MEAL_CATEGORIES.find(c => c.key === targetCat);
-            showToast(`Insertado "${tpl.name}" en ${catObj ? catObj.title : targetCat}`, '★');
+            showToast(`Guardados ${validRows.length} ítems en ${catObj ? catObj.title : targetCat}`, '✅');
         }
 
-        function deleteFavoriteTemplate(idx) {
-            appState.mealTemplates.splice(idx, 1);
-            saveStorage();
-            renderFavoritesList();
-            showToast('Favorita eliminada', '🗑️');
+        // ================= GEMINI TEXTO / VOZ EN COMIDAS =================
+        function handleGeminiMealKey(e, categoryKey) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                estimateAndAddMealWithGemini(categoryKey);
+            }
         }
 
-        function deleteFoodItem(categoryKey, index) {
+        async function callGeminiMealEstimator(apiKey, mealText, categoryTitle) {
+            const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
+            let lastError = null;
+
+            const prompt = `Eres un nutricionista y calculador nutricional experto. Analiza el siguiente registro de comida del turno "${categoryTitle}": "${mealText}".
+Desglosa cada alimento o ingrediente mencionado, estima su cantidad realista en gramos ("grams") o unidades ("units") si no se especifica peso exacto, y calcula las calorías totales y macronutrientes (proteína, carbohidratos, grasas en gramos) correspondientes a esa cantidad consumida.
+Si el usuario indica gramos o cantidades explícitas (ej: 150g pollo, 2 huevos, 40g avena), respétalas exactamente.
+
+Responde en español exclusivamente con un objeto JSON con esta estructura:
+{
+  "items": [
+    {
+      "name": "Nombre claro del alimento",
+      "amount": 150,
+      "unit": "grams",
+      "kcal": 248,
+      "protein": 33.8,
+      "carbs": 0,
+      "fat": 11.4
+    }
+  ]
+}`;
+
+            for (const modelName of models) {
+                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: {
+                            temperature: 0.2,
+                            responseMimeType: 'application/json',
+                            responseSchema: {
+                                type: 'OBJECT',
+                                properties: {
+                                    items: {
+                                        type: 'ARRAY',
+                                        items: {
+                                            type: 'OBJECT',
+                                            properties: {
+                                                name: { type: 'STRING' },
+                                                amount: { type: 'NUMBER' },
+                                                unit: { type: 'STRING', enum: ['grams', 'units'] },
+                                                kcal: { type: 'NUMBER' },
+                                                protein: { type: 'NUMBER' },
+                                                carbs: { type: 'NUMBER' },
+                                                fat: { type: 'NUMBER' }
+                                            },
+                                            required: ['name', 'amount', 'unit', 'kcal', 'protein', 'carbs', 'fat']
+                                        }
+                                    }
+                                },
+                                required: ['items']
+                            }
+                        }
+                    })
+                });
+
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+                    const parsed = JSON.parse(rawText);
+                    if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+                        return parsed.items;
+                    }
+                    lastError = new Error('La IA no devolvió alimentos válidos');
+                    continue;
+                }
+
+                const msg = data?.error?.message || `HTTP ${res.status}`;
+                lastError = new Error(`${modelName}: ${msg}`);
+                if (res.status === 400 && msg.toLowerCase().includes('api key')) {
+                    throw lastError;
+                }
+            }
+
+            throw lastError || new Error('No se pudo conectar con Gemini');
+        }
+
+        async function estimateAndAddMealWithGemini(categoryKey) {
+            if (manualMicActive) {
+                stopManualMicCleanly(true);
+                await new Promise(resolve => setTimeout(resolve, 180));
+            }
+
+            const inputEl = document.getElementById(`geminiInput-${categoryKey}`);
+            const btnEl = document.getElementById(`geminiBtn-${categoryKey}`);
+            const rawText = (inputEl ? inputEl.value : '').trim();
+
+            if (!rawText) {
+                showToast('Dicta o escribe lo que has comido primero', '⚠️');
+                return;
+            }
+
+            const localKey = (appState.geminiApiKey || window.GEMINI_API_KEY || '').trim();
+            if (!localKey) {
+                showToast('Pon tu Gemini API Key en la pestaña Perfil', '⚠️');
+                return;
+            }
+
+            const catObj = MEAL_CATEGORIES.find(c => c.key === categoryKey);
+            const catTitle = catObj ? catObj.title : categoryKey;
+            const cacheKey = `meal::${normalizeFoodText(rawText)}`;
+
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.innerHTML = '<span>...</span>';
+            }
+
+            try {
+                let estimatedItems = appState.geminiCache[cacheKey];
+                if (!Array.isArray(estimatedItems) || estimatedItems.length === 0) {
+                    estimatedItems = await callGeminiMealEstimator(localKey, rawText, catTitle);
+                    appState.geminiCache[cacheKey] = estimatedItems;
+                    saveStorage();
+                }
+
+                const dayLog = getDayLog(appState.currentDate);
+                if (!dayLog.meals[categoryKey]) dayLog.meals[categoryKey] = [];
+
+                const normalizedBatch = [];
+                estimatedItems.forEach(it => {
+                    const entry = {
+                        name: String(it.name || rawText).trim(),
+                        brand: 'IA',
+                        amount: Math.max(0.1, Number(it.amount) || 100),
+                        unit: it.unit === 'units' ? 'units' : 'grams',
+                        kcal: Math.max(0, Math.round(Number(it.kcal) || 0)),
+                        protein: Math.max(0, Math.round((Number(it.protein) || 0) * 10) / 10),
+                        carbs: Math.max(0, Math.round((Number(it.carbs) || 0) * 10) / 10),
+                        fat: Math.max(0, Math.round((Number(it.fat) || 0) * 10) / 10)
+                    };
+                    dayLog.meals[categoryKey].push(entry);
+                    normalizedBatch.push(entry);
+                });
+
+                aiFeedbackByMeal[`${appState.currentDate}::${categoryKey}`] = {
+                    items: normalizedBatch
+                };
+
+                saveStorage();
+                if (inputEl) inputEl.value = '';
+                renderApp();
+
+                const batchKcal = Math.round(normalizedBatch.reduce((s, x) => s + x.kcal, 0));
+                showToast(`Guardado en ${catTitle}: ${batchKcal} kcal (${normalizedBatch.length} ítem${normalizedBatch.length > 1 ? 's' : ''})`, '✨');
+            } catch (err) {
+                console.error('Error estimando comida con Gemini:', err);
+                const detail = (err && err.message) ? err.message.slice(0, 100) : 'Error de conexión con Gemini';
+                showToast(detail, '⚠️');
+            } finally {
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.innerHTML = '<span>✨ IA</span>';
+                }
+            }
+        }
+
+        function removeFoodItem(categoryKey, index) {
             const dayLog = getDayLog(appState.currentDate);
+            if (!dayLog.meals[categoryKey]) return;
             dayLog.meals[categoryKey].splice(index, 1);
             saveStorage();
             renderApp();
             showToast('Alimento eliminado', '🗑️');
         }
 
-        // ================= MODAL AÑADIR ALIMENTO =================
-        function openFoodModal(foodObj, presetCategory = null) {
-            selectedFoodForModal = foodObj;
-            document.getElementById('modalFoodTitle').textContent = foodObj.name;
-            document.getElementById('modalFoodSubtitle').textContent = `100g/ud = ${foodObj.kcal} kcal (P:${foodObj.protein}g C:${foodObj.carbs}g G:${foodObj.fat}g)`;
-
-            const mealSelect = document.getElementById('modalMealCategory');
-            if (presetCategory) {
-                mealSelect.value = presetCategory;
-            } else if (presetMealCategoryForModal) {
-                mealSelect.value = presetMealCategoryForModal;
-            }
-
+        function openFoodModal(food, defaultCategory = null) {
+            selectedFoodForModal = food;
+            document.getElementById('modalFoodTitle').textContent = food.name;
+            document.getElementById('modalFoodSubtitle').textContent = `100g/ud = ${food.kcal} kcal · P:${food.protein}g C:${food.carbs}g G:${food.fat}g`;
+            document.getElementById('modalMealCategory').value = defaultCategory || presetMealCategoryForModal || 'desayuno';
             document.getElementById('modalUnitType').value = 'grams';
+            document.getElementById('modalAmountInput').value = 100;
             toggleUnitType();
-            document.getElementById('modalAmountInput').value = '100';
             updateModalNutrients();
-
             document.getElementById('addFoodModal').classList.remove('hidden');
             setTimeout(() => document.getElementById('modalAmountInput').focus(), 100);
         }
@@ -3998,27 +4057,21 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
             const unitType = document.getElementById('modalUnitType').value;
             const label = document.getElementById('modalAmountLabel');
             const input = document.getElementById('modalAmountInput');
-            if (unitType === 'units') {
-                label.textContent = 'Cantidad (unidades)';
-                input.placeholder = 'Ej: 1 o 2';
-            } else {
+            if (unitType === 'grams') {
                 label.textContent = 'Cantidad (g)';
-                input.placeholder = 'Ej: 150';
+                if (!input.value) input.value = 100;
+            } else {
+                label.textContent = 'Unidades';
+                if (!input.value) input.value = 1;
             }
             updateModalNutrients();
         }
 
         function updateModalNutrients() {
             if (!selectedFoodForModal) return;
-            const amount = parseFloat(document.getElementById('modalAmountInput').value) || 0;
             const unitType = document.getElementById('modalUnitType').value;
-
-            let factor = 0;
-            if (unitType === 'grams') {
-                factor = amount / 100;
-            } else {
-                factor = amount;
-            }
+            const amount = parseFloat(document.getElementById('modalAmountInput').value) || 0;
+            const factor = unitType === 'grams' ? amount / 100 : amount;
 
             const kcal = Math.round(selectedFoodForModal.kcal * factor);
             const prot = Math.round(selectedFoodForModal.protein * factor * 10) / 10;
@@ -4035,7 +4088,7 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
             e.preventDefault();
             if (!selectedFoodForModal) return;
 
-            const mealCategory = document.getElementById('modalMealCategory').value;
+            const category = document.getElementById('modalMealCategory').value;
             const unitType = document.getElementById('modalUnitType').value;
             const amount = parseFloat(document.getElementById('modalAmountInput').value);
 
@@ -4044,7 +4097,7 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
                 return;
             }
 
-            const factor = unitType === 'grams' ? (amount / 100) : amount;
+            const factor = unitType === 'grams' ? amount / 100 : amount;
             const entry = {
                 name: selectedFoodForModal.name,
                 brand: selectedFoodForModal.brand || '',
@@ -4057,7 +4110,8 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
             };
 
             const dayLog = getDayLog(appState.currentDate);
-            dayLog.meals[mealCategory].push(entry);
+            if (!dayLog.meals[category]) dayLog.meals[category] = [];
+            dayLog.meals[category].push(entry);
 
             saveStorage();
             closeFoodModal();
@@ -4065,14 +4119,13 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
             showToast(`Añadido ${entry.name} (${entry.kcal} kcal)`, '✅');
         }
 
-        // ================= DUAL CUSTOM FOOD CREATION =================
         function openCustomFoodModal() {
-            switchCustomFoodMode('macros');
             document.getElementById('custName').value = '';
             document.getElementById('custProt').value = '';
             document.getElementById('custCarbs').value = '';
             document.getElementById('custFat').value = '';
             document.getElementById('custFlatKcal').value = '';
+            switchCustomFoodMode('macros');
             recalcCustomMacroCalories();
             document.getElementById('customFoodModal').classList.remove('hidden');
         }
@@ -4082,22 +4135,22 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
         }
 
         function switchCustomFoodMode(mode) {
-            customFoodMode = mode;
+            customFoodMode = mode === 'flat' ? 'flat' : 'macros';
             const btnMacros = document.getElementById('modeBtnMacros');
             const btnFlat = document.getElementById('modeBtnFlat');
-            const macrosFields = document.getElementById('customModeMacrosFields');
-            const flatFields = document.getElementById('customModeFlatFields');
+            const fieldsMacros = document.getElementById('customModeMacrosFields');
+            const fieldsFlat = document.getElementById('customModeFlatFields');
 
-            if (mode === 'macros') {
+            if (customFoodMode === 'macros') {
                 btnMacros.className = 'py-2 rounded-lg bg-white text-brand-700 shadow-sm transition';
                 btnFlat.className = 'py-2 rounded-lg text-slate-600 hover:text-slate-800 transition';
-                macrosFields.classList.remove('hidden');
-                flatFields.classList.add('hidden');
+                fieldsMacros.classList.remove('hidden');
+                fieldsFlat.classList.add('hidden');
             } else {
                 btnFlat.className = 'py-2 rounded-lg bg-white text-brand-700 shadow-sm transition';
                 btnMacros.className = 'py-2 rounded-lg text-slate-600 hover:text-slate-800 transition';
-                flatFields.classList.remove('hidden');
-                macrosFields.classList.add('hidden');
+                fieldsFlat.classList.remove('hidden');
+                fieldsMacros.classList.add('hidden');
             }
         }
 
@@ -4114,44 +4167,319 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
             const name = document.getElementById('custName').value.trim();
             if (!name) return;
 
-            let newFood;
+            let p = 0, c = 0, f = 0, kcal = 0;
+
             if (customFoodMode === 'macros') {
-                const p = parseFloat(document.getElementById('custProt').value) || 0;
-                const c = parseFloat(document.getElementById('custCarbs').value) || 0;
-                const f = parseFloat(document.getElementById('custFat').value) || 0;
-                const kcal = Math.round((p * 4) + (c * 4) + (f * 9));
-                newFood = {
-                    name: name,
-                    brand: 'Personalizado',
-                    kcal: kcal,
-                    protein: p,
-                    carbs: c,
-                    fat: f,
-                    isCustom: true
-                };
+                p = parseFloat(document.getElementById('custProt').value) || 0;
+                c = parseFloat(document.getElementById('custCarbs').value) || 0;
+                f = parseFloat(document.getElementById('custFat').value) || 0;
+                kcal = Math.round((p * 4) + (c * 4) + (f * 9));
             } else {
-                const flatKcal = Math.round(parseFloat(document.getElementById('custFlatKcal').value) || 0);
-                newFood = {
-                    name: name,
-                    brand: 'Calorías directas',
-                    kcal: flatKcal,
-                    protein: 0,
-                    carbs: 0,
-                    fat: 0,
-                    isCustom: true
-                };
+                kcal = Math.round(parseFloat(document.getElementById('custFlatKcal').value) || 0);
+                p = 0; c = 0; f = 0;
             }
+
+            const newFood = {
+                name,
+                brand: 'Personalizado',
+                kcal,
+                protein: p,
+                carbs: c,
+                fat: f
+            };
 
             appState.customCatalog.push(newFood);
             saveStorage();
             closeCustomFoodModal();
             openFoodModal(newFood);
+            showToast('Alimento personalizado guardado', '✨');
         }
 
-        // ================= EJERCICIO =================
+        // ================= EJERCICIO: INTENSIDAD IA + VOZ/TEXTO + MANUAL =================
+        function selectExerciseIntensity(level) {
+            if (!['suave', 'medio', 'alta'].includes(level)) return;
+            appState.exerciseIntensity = level;
+            saveStorage();
+            updateExerciseIntensityUI();
+        }
+
+        function updateExerciseIntensityUI() {
+            const activeLevel = appState.exerciseIntensity || 'medio';
+            document.querySelectorAll('.ex-intensity-btn').forEach(btn => {
+                const lvl = btn.getAttribute('data-intensity');
+                const isSelected = lvl === activeLevel;
+
+                if (lvl === 'suave') {
+                    btn.className = isSelected
+                        ? 'ex-intensity-btn py-1.5 px-2 rounded-xl border text-xs font-extrabold transition active:scale-95 bg-sky-200 text-sky-950 border-sky-400 ring-2 ring-sky-200 shadow-2xs'
+                        : 'ex-intensity-btn py-1.5 px-2 rounded-xl border text-xs font-bold transition active:scale-95 bg-sky-50/70 text-sky-700 border-sky-200 hover:bg-sky-100';
+                } else if (lvl === 'medio') {
+                    btn.className = isSelected
+                        ? 'ex-intensity-btn py-1.5 px-2 rounded-xl border text-xs font-extrabold transition active:scale-95 bg-amber-300 text-amber-950 border-amber-400 ring-2 ring-amber-200 shadow-2xs'
+                        : 'ex-intensity-btn py-1.5 px-2 rounded-xl border text-xs font-bold transition active:scale-95 bg-amber-50/70 text-amber-800 border-amber-200 hover:bg-amber-100';
+                } else if (lvl === 'alta') {
+                    btn.className = isSelected
+                        ? 'ex-intensity-btn py-1.5 px-2 rounded-xl border text-xs font-extrabold transition active:scale-95 bg-rose-600 text-white border-rose-700 ring-2 ring-rose-200 shadow-2xs'
+                        : 'ex-intensity-btn py-1.5 px-2 rounded-xl border text-xs font-bold transition active:scale-95 bg-rose-50/70 text-rose-700 border-rose-200 hover:bg-rose-100';
+                }
+            });
+        }
+
+        let exMicActive = false;
+        let exSpeechRecognition = null;
+        let exMicBaseText = '';
+        let exMicFinalText = '';
+        let exMicRestartTimer = null;
+
+        function stopExerciseMicCleanly(withBeep = true) {
+            const wasActive = exMicActive;
+            exMicActive = false;
+            clearTimeout(exMicRestartTimer);
+            const rec = exSpeechRecognition;
+            exSpeechRecognition = null;
+            if (rec) {
+                try { rec.onend = null; rec.stop(); } catch (_) {}
+            }
+            if (wasActive && withBeep) {
+                playMicCloseBeep();
+            }
+            updateExerciseMicUI();
+        }
+
+        function updateExerciseMicUI() {
+            const btn = document.getElementById('exMicBtn');
+            const status = document.getElementById('exMicStatus');
+            if (btn) {
+                btn.className = exMicActive
+                    ? 'w-9 h-9 rounded-xl bg-rose-600 text-white border border-rose-700 flex items-center justify-center text-sm shrink-0 animate-pulse'
+                    : 'w-9 h-9 rounded-xl bg-white hover:bg-brand-50 text-slate-700 hover:text-brand-700 border-slate-200 border flex items-center justify-center text-sm shrink-0 transition active:scale-95';
+                btn.innerHTML = exMicActive ? '⏹️' : '🎤';
+                btn.title = exMicActive ? 'Pulsa para detener el micrófono' : 'Pulsa para hablar (no se corta solo)';
+            }
+            if (status) {
+                status.className = exMicActive ? 'text-[11px] text-rose-600 font-semibold' : 'text-[11px] text-slate-400';
+                status.textContent = exMicActive
+                    ? 'Grabando... vuelve a pulsar el micro al terminar'
+                    : 'Pulsa 🎤 para hablar, ciérralo y pulsa ✨ IA';
+            }
+        }
+
+        function createExerciseRecognitionInstance() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'es-ES';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 1;
+
+            recognition.onresult = function(event) {
+                const inputEl = document.getElementById('exAiInput');
+                let interim = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0]?.transcript || '';
+                    if (event.results[i].isFinal) {
+                        exMicFinalText = (exMicFinalText + ' ' + transcript).trim();
+                    } else {
+                        interim += ' ' + transcript;
+                    }
+                }
+                const combined = [exMicBaseText, exMicFinalText, interim.trim()].filter(Boolean).join(' ').trim();
+                if (inputEl) inputEl.value = combined;
+            };
+
+            recognition.onerror = function(event) {
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    stopExerciseMicCleanly(false);
+                    showToast('Permiso de micrófono denegado en el navegador', '⚠️');
+                }
+            };
+
+            recognition.onend = function() {
+                if (exMicActive) {
+                    exMicBaseText = (document.getElementById('exAiInput')?.value || '').trim();
+                    exMicFinalText = '';
+                    clearTimeout(exMicRestartTimer);
+                    exMicRestartTimer = setTimeout(() => {
+                        if (!exMicActive) return;
+                        try {
+                            const nextRec = createExerciseRecognitionInstance();
+                            exSpeechRecognition = nextRec;
+                            nextRec.start();
+                        } catch (_) {}
+                    }, 120);
+                } else {
+                    exSpeechRecognition = null;
+                    updateExerciseMicUI();
+                }
+            };
+
+            return recognition;
+        }
+
+        function toggleExerciseVoiceInput() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('Tu navegador no soporta dictado por voz. Escríbelo en la caja.', '⚠️');
+                return;
+            }
+            if (exMicActive) {
+                stopExerciseMicCleanly(true);
+                showToast('Micrófono cerrado. Pulsa ✨ IA para estimar y guardar', '🔔');
+                return;
+            }
+            stopExerciseMicCleanly(false);
+            const inputEl = document.getElementById('exAiInput');
+            exMicBaseText = (inputEl ? inputEl.value : '').trim();
+            exMicFinalText = '';
+            exMicActive = true;
+
+            const recognition = createExerciseRecognitionInstance();
+            exSpeechRecognition = recognition;
+            updateExerciseMicUI();
+
+            try {
+                recognition.start();
+                showToast('Micrófono abierto. Habla y vuelve a pulsarlo al acabar', '🎤');
+            } catch (_) {
+                stopExerciseMicCleanly(false);
+                showToast('No se pudo iniciar el micrófono', '⚠️');
+            }
+        }
+
+        function handleAiExerciseKey(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                estimateAndAddExerciseWithGemini();
+            }
+        }
+
+        async function callGeminiExerciseEstimator(apiKey, prompt) {
+            const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
+            let lastError = null;
+
+            for (const modelName of models) {
+                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: {
+                            temperature: 0.25,
+                            responseMimeType: 'application/json',
+                            responseSchema: {
+                                type: 'OBJECT',
+                                properties: {
+                                    activityName: { type: 'STRING' },
+                                    estimatedKcal: { type: 'NUMBER' },
+                                    note: { type: 'STRING' }
+                                },
+                                required: ['activityName', 'estimatedKcal']
+                            }
+                        }
+                    })
+                });
+
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+                    const parsed = JSON.parse(rawText);
+                    if (parsed && typeof parsed.estimatedKcal === 'number' && parsed.estimatedKcal > 0) {
+                        return parsed;
+                    }
+                    lastError = new Error('Estimación de calorías no válida');
+                    continue;
+                }
+
+                const msg = data?.error?.message || `HTTP ${res.status}`;
+                lastError = new Error(`${modelName}: ${msg}`);
+                if (res.status === 400 && msg.toLowerCase().includes('api key')) {
+                    throw lastError;
+                }
+            }
+
+            throw lastError || new Error('No se pudo estimar el ejercicio con Gemini');
+        }
+
+        async function estimateAndAddExerciseWithGemini() {
+            if (exMicActive) {
+                stopExerciseMicCleanly(true);
+                await new Promise(resolve => setTimeout(resolve, 180));
+            }
+
+            const inputEl = document.getElementById('exAiInput');
+            const btnEl = document.getElementById('exAiBtn');
+            const rawText = (inputEl ? inputEl.value : '').trim();
+
+            if (!rawText) {
+                showToast('Dicta o escribe la sesión de ejercicio y su duración', '⚠️');
+                return;
+            }
+
+            const localKey = (appState.geminiApiKey || window.GEMINI_API_KEY || '').trim();
+            if (!localKey) {
+                showToast('Pon tu Gemini API Key en la pestaña Perfil', '⚠️');
+                return;
+            }
+
+            const weight = appState.profile.weight || 70;
+            const sexLabel = appState.profile.sex === 'female' ? 'Mujer' : 'Hombre';
+            const age = appState.profile.age || 30;
+            const intensity = appState.exerciseIntensity || 'medio';
+            const intensityLabelMap = {
+                suave: 'Suave (baja intensidad)',
+                medio: 'Medio (intensidad moderada)',
+                alta: 'Alta (alta intensidad)'
+            };
+            const intensityLabel = intensityLabelMap[intensity] || 'Medio (intensidad moderada)';
+
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.innerHTML = '<span>...</span>';
+            }
+
+            try {
+                const prompt = `Eres un fisiólogo del ejercicio y preparador físico práctico. Estima las calorías activas quemadas en la siguiente sesión de ejercicio: "${rawText}".
+Intensidad indicada por el usuario (solo orientación de esfuerzo): ${intensityLabel}.
+Datos de la persona: peso ${weight} kg, sexo ${sexLabel}, edad ${age} años.
+
+Ten en cuenta cómo varía el gasto energético según la intensidad (${intensityLabel}) y la duración/actividad descrita, manteniendo una estimación realista y conservadora.
+
+Responde en español exclusivamente con un JSON:
+- "activityName": nombre claro y conciso de la sesión con duración si aplica (ej: "Ciclo indoor / spinning (50 min) · Medio")
+- "estimatedKcal": calorías aproximadas quemadas (número entero > 0)
+- "note": 1 frase muy breve de referencia.`;
+
+                const data = await callGeminiExerciseEstimator(localKey, prompt);
+                const kcal = Math.max(1, Math.round(Number(data.estimatedKcal) || 0));
+                const activityName = String(data.activityName || rawText).trim();
+
+                const dayLog = getDayLog(appState.currentDate);
+                if (!dayLog.exercises) dayLog.exercises = [];
+                dayLog.exercises.push({
+                    name: activityName,
+                    kcal
+                });
+
+                saveStorage();
+                if (inputEl) inputEl.value = '';
+                renderApp();
+                showToast(`Añadido "${activityName}" (~${kcal} kcal)`, '✨');
+            } catch (err) {
+                console.error('Error estimando ejercicio con IA:', err);
+                const detail = (err && err.message) ? err.message.slice(0, 100) : 'Error al estimar calorías con IA';
+                showToast(detail, '⚠️');
+            } finally {
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.innerHTML = '<span>✨ IA</span>';
+                }
+            }
+        }
+
         function saveStepsDirectly() {
             const rawVal = document.getElementById('inputSteps').value;
-            const steps = rawVal === '' ? null : Math.max(0, parseInt(rawVal, 10) || 0);
+            const steps = rawVal === '' ? null : Math.max(0, parseInt(rawVal) || 0);
             const dayLog = getDayLog(appState.currentDate);
             dayLog.steps = steps;
             saveStorage();
@@ -4162,169 +4490,64 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
             e.preventDefault();
             const rawName = document.getElementById('exName').value.trim();
             const name = rawName || 'Gimnasio';
-            const kcal = parseInt(document.getElementById('exKcal').value, 10);
+            const kcal = parseInt(document.getElementById('exKcal').value);
 
             if (!kcal || kcal <= 0) {
-                showToast('Introduce las calorías quemadas', '⚠️');
+                showToast('Introduce calorías válidas (> 0)', '⚠️');
                 return;
             }
 
             const dayLog = getDayLog(appState.currentDate);
+            if (!dayLog.exercises) dayLog.exercises = [];
             dayLog.exercises.push({ name, kcal });
 
             saveStorage();
             document.getElementById('exName').value = '';
             document.getElementById('exKcal').value = '';
             renderApp();
-            showToast(`Añadido ${name} (+${kcal} kcal)`, '🔥');
+            showToast(`Añadida sesión: ${name} (+${kcal} kcal)`, '🏋️‍♂️');
         }
 
-        function deleteExercise(idx) {
+        function removeExercise(index) {
             const dayLog = getDayLog(appState.currentDate);
-            dayLog.exercises.splice(idx, 1);
+            if (!dayLog.exercises) return;
+            dayLog.exercises.splice(index, 1);
             saveStorage();
             renderApp();
-            showToast('Ejercicio eliminado', '🗑️');
+            showToast('Sesión eliminada', '🗑️');
         }
 
         function renderExerciseList(exercises) {
             const container = document.getElementById('exerciseList');
             if (!exercises || exercises.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-400 italic py-2">No hay sesiones registradas hoy</p>`;
+                container.innerHTML = `<p class="text-xs text-slate-400 italic py-1">Sin sesiones de ejercicio registradas hoy</p>`;
                 return;
             }
 
             container.innerHTML = exercises.map((ex, idx) => `
-                <div class="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-200/60 text-xs">
-                    <span class="font-semibold text-slate-700 text-sm">${ex.name}</span>
+                <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-100 text-xs sm:text-sm">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-800">${ex.name}</span>
+                    </div>
                     <div class="flex items-center gap-3">
-                        <span class="font-bold text-emerald-600 text-sm">+${ex.kcal} kcal</span>
-                        <button type="button" onclick="deleteExercise(${idx})" class="text-rose-400 hover:text-rose-600 p-1">✕</button>
+                        <span class="font-bold text-emerald-600">+${ex.kcal} kcal</span>
+                        <button type="button" onclick="removeExercise(${idx})" class="text-rose-500 hover:text-rose-700 p-1 rounded-lg hover:bg-rose-50 transition" title="Eliminar">
+                            ✕
+                        </button>
                     </div>
                 </div>
             `).join('');
         }
 
-        // ================= CALENDARIO =================
-        function changeCalendarMonth(delta) {
-            const current = appState.calendarViewDate;
-            appState.calendarViewDate = new Date(current.getFullYear(), current.getMonth() + delta, 1);
-            renderCalendar();
-        }
-
-        function renderCalendar() {
-            const viewDate = appState.calendarViewDate;
-            const year = viewDate.getFullYear();
-            const month = viewDate.getMonth();
-
-            const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-            document.getElementById('calendarMonthYearLabel').textContent = `${monthNames[month]} ${year}`;
-
-            const firstDayOfMonth = new Date(year, month, 1);
-            let startDayIdx = firstDayOfMonth.getDay() - 1;
-            if (startDayIdx < 0) startDayIdx = 6;
-
-            const daysInMonth = new Date(year, month + 1, 0).getDate();
-            const grid = document.getElementById('calendarGrid');
-            let html = '';
-
-            for (let i = 0; i < startDayIdx; i++) {
-                html += `<div class="h-8 rounded-lg bg-slate-50/40"></div>`;
-            }
-
-            const todayStr = getLocalDateStr();
-
-            for (let day = 1; day <= daysInMonth; day++) {
-                const mStr = String(month + 1).padStart(2, '0');
-                const dStr = String(day).padStart(2, '0');
-                const fullDateStr = `${year}-${mStr}-${dStr}`;
-
-                const totals = calculateDayTotals(fullDateStr);
-                const isToday = fullDateStr === todayStr;
-                const isSelected = appState.selectedCalendarDateStr === fullDateStr;
-
-                let dotHtml = `<span class="w-1.5 h-1.5 rounded-full bg-slate-300 mt-0.5"></span>`;
-                if (totals.hasEntries) {
-                    if (totals.consumedKcal > totals.totalBudget) {
-                        dotHtml = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500 mt-0.5"></span>`;
-                    } else {
-                        dotHtml = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5"></span>`;
-                    }
-                }
-
-                const ringClass = isSelected
-                    ? 'ring-2 ring-brand-600 bg-brand-50/90 font-extrabold text-brand-800'
-                    : (isToday ? 'ring-1 ring-brand-400 bg-brand-50/40 font-bold text-brand-700' : 'hover:bg-slate-50 text-slate-700 font-semibold');
-
-                html += `
-                    <button type="button" onclick="selectCalendarDay('${fullDateStr}')" class="h-8 rounded-lg border border-slate-100 flex flex-col items-center justify-center text-[11px] transition ${ringClass}">
-                        <span class="leading-none">${day}</span>
-                        ${dotHtml}
-                    </button>
-                `;
-            }
-
-            grid.innerHTML = html;
-
-            if (appState.selectedCalendarDateStr) {
-                renderCalendarDayDetail(appState.selectedCalendarDateStr);
-            } else {
-                document.getElementById('calendarDayDetailCard').classList.add('hidden');
-            }
-        }
-
-        function selectCalendarDay(dateStr) {
-            appState.selectedCalendarDateStr = dateStr;
-            renderCalendar();
-        }
-
-        function renderCalendarDayDetail(dateStr) {
-            const totals = calculateDayTotals(dateStr);
-            const card = document.getElementById('calendarDayDetailCard');
-
-            const parts = dateStr.split('-');
-            const formatted = `${parts[2]}/${parts[1]}/${parts[0]}`;
-
-            document.getElementById('calDetailDate').textContent = `Resumen ${formatted}`;
-            document.getElementById('calDetailConsumed').textContent = `${totals.consumedKcal} kcal`;
-            document.getElementById('calDetailBudget').textContent = `${totals.totalBudget} kcal`;
-
-            const statusEl = document.getElementById('calDetailStatus');
-            if (!totals.hasEntries) {
-                statusEl.textContent = 'Sin registros';
-                statusEl.className = 'text-slate-400 font-bold';
-            } else if (totals.consumedKcal > totals.totalBudget) {
-                statusEl.textContent = `Excedido (+${totals.consumedKcal - totals.totalBudget} kcal)`;
-                statusEl.className = 'text-rose-600 font-bold';
-            } else {
-                statusEl.textContent = 'En objetivo';
-                statusEl.className = 'text-emerald-600 font-bold';
-            }
-
-            card.classList.remove('hidden');
-        }
-
-        function openSelectedCalendarDate() {
-            if (!appState.selectedCalendarDateStr) return;
-            appState.currentDate = appState.selectedCalendarDateStr;
-            document.getElementById('datePicker').value = appState.currentDate;
-            switchTab('tab-dieta');
-            renderApp();
-        }
-
-        // ================= PERFIL Y MACROS =================
+        // ================= PERFIL, MACROS INDEPENDIENTES Y BACKUP nutriapp.json =================
         function populateProfileUI() {
-            const p = appState.profile;
-            document.getElementById('profSex').value = p.sex || 'male';
-            document.getElementById('profAge').value = p.age || '';
-            document.getElementById('profWeight').value = p.weight || '';
-            document.getElementById('profHeight').value = p.height || '';
-            document.getElementById('profGoalOffset').value = (p.goalOffset !== null && p.goalOffset !== undefined) ? p.goalOffset : '';
+            document.getElementById('profSex').value = appState.profile.sex || 'male';
+            document.getElementById('profAge').value = appState.profile.age || '';
+            document.getElementById('profWeight').value = appState.profile.weight || '';
+            document.getElementById('profHeight').value = appState.profile.height || '';
+            document.getElementById('profGoalOffset').value = appState.profile.goalOffset !== null && appState.profile.goalOffset !== undefined ? appState.profile.goalOffset : '';
             document.getElementById('profGeminiKey').value = appState.geminiApiKey || '';
-
-            document.getElementById('sliderP').value = appState.macrosPct.P;
-            document.getElementById('sliderC').value = appState.macrosPct.C;
-            document.getElementById('sliderF').value = appState.macrosPct.F;
+            updateGoalFocusBadge();
         }
 
         function onGeminiKeyChanged(val) {
@@ -4332,39 +4555,33 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
             saveStorage();
         }
 
-        function getGoalFocusInfo(offsetVal) {
-            const val = parseInt(offsetVal, 10) || 0;
-            if (val > 0) {
-                return { label: `Ganar masa / Superávit (+${val} kcal)`, cls: 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800' };
-            }
-            if (val < 0) {
-                return { label: `Pérdida / Déficit (${val} kcal)`, cls: 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800' };
-            }
-            return { label: 'Mantenimiento (0 kcal)', cls: 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700' };
-        }
-
         function updateGoalFocusBadge() {
+            const offset = appState.profile.goalOffset || 0;
             const badge = document.getElementById('goalFocusBadge');
             if (!badge) return;
-            const rawVal = document.getElementById('profGoalOffset').value;
-            const info = getGoalFocusInfo(rawVal !== '' ? rawVal : appState.profile.goalOffset);
-            badge.textContent = info.label;
-            badge.className = info.cls;
+
+            if (offset > 0) {
+                badge.textContent = `Superávit / Ganar masa (+${offset} kcal)`;
+                badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-700';
+            } else if (offset < 0) {
+                badge.textContent = `Déficit / Pérdida (${offset} kcal)`;
+                badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+            } else {
+                badge.textContent = 'Mantenimiento (0 kcal)';
+                badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700';
+            }
         }
 
         function onProfileDataChanged() {
-            const rawAge = document.getElementById('profAge').value;
-            const rawWeight = document.getElementById('profWeight').value;
-            const rawHeight = document.getElementById('profHeight').value;
-            const rawOffset = document.getElementById('profGoalOffset').value;
+            appState.profile.sex = document.getElementById('profSex').value;
+            appState.profile.age = parseInt(document.getElementById('profAge').value) || null;
+            appState.profile.weight = parseFloat(document.getElementById('profWeight').value) || null;
+            appState.profile.height = parseInt(document.getElementById('profHeight').value) || null;
 
-            appState.profile = {
-                sex: document.getElementById('profSex').value,
-                age: rawAge ? parseInt(rawAge, 10) : null,
-                weight: rawWeight ? parseFloat(rawWeight) : null,
-                height: rawHeight ? parseInt(rawHeight, 10) : null,
-                goalOffset: rawOffset !== '' ? (parseInt(rawOffset, 10) || 0) : null
-            };
+            const rawOffset = document.getElementById('profGoalOffset').value;
+            appState.profile.goalOffset = rawOffset === '' ? 0 : (parseInt(rawOffset) || 0);
+
+            updateGoalFocusBadge();
             saveStorage();
             renderApp();
         }
@@ -4372,13 +4589,13 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
         function saveProfile(e) {
             e.preventDefault();
             onProfileDataChanged();
-            showToast('Perfil guardado correctamente', '👤');
+            showToast('Perfil y objetivo calórico guardados', '💾');
         }
 
         function onIndependentMacroChange() {
-            const p = parseInt(document.getElementById('sliderP').value, 10) || 0;
-            const c = parseInt(document.getElementById('sliderC').value, 10) || 0;
-            const f = parseInt(document.getElementById('sliderF').value, 10) || 0;
+            const p = parseInt(document.getElementById('sliderP').value) || 0;
+            const c = parseInt(document.getElementById('sliderC').value) || 0;
+            const f = parseInt(document.getElementById('sliderF').value) || 0;
 
             appState.macrosPct = { P: p, C: c, F: f };
             saveStorage();
@@ -4387,12 +4604,18 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
         }
 
         function updateSliderUI() {
-            const { P, C, F } = appState.macrosPct;
-            const total = P + C + F;
+            const p = appState.macrosPct.P;
+            const c = appState.macrosPct.C;
+            const f = appState.macrosPct.F;
+            const total = p + c + f;
 
-            document.getElementById('sliderValueP').textContent = `${P}%`;
-            document.getElementById('sliderValueC').textContent = `${C}%`;
-            document.getElementById('sliderValueF').textContent = `${F}%`;
+            document.getElementById('sliderP').value = p;
+            document.getElementById('sliderC').value = c;
+            document.getElementById('sliderF').value = f;
+
+            document.getElementById('sliderValueP').textContent = `${p}%`;
+            document.getElementById('sliderValueC').textContent = `${c}%`;
+            document.getElementById('sliderValueF').textContent = `${f}%`;
 
             const badge = document.getElementById('sliderTotalBadge');
             const summary = document.getElementById('macroSumSummary');
@@ -4405,27 +4628,29 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
             } else {
                 badge.textContent = `${total}%`;
                 badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
-                summary.textContent = `${total}% (Ajusta hasta 100%)`;
+                summary.textContent = `${total}% (Recomendado: 100%)`;
                 summary.className = 'font-extrabold text-amber-700';
             }
         }
 
-        // ================= BACKUP / RESTORE (nutriapp.json) =================
         function exportBackupToFile() {
-            const backupPayload = {
+            const payload = {
                 appName: 'NutriDiario',
-                version: 1,
+                version: '1.3',
                 exportedAt: new Date().toISOString(),
-                profile: appState.profile,
-                macrosPct: appState.macrosPct,
-                logs: appState.logs,
-                customCatalog: appState.customCatalog,
-                mealTemplates: appState.mealTemplates,
-                geminiApiKey: appState.geminiApiKey || '',
-                geminiCache: appState.geminiCache || {}
+                data: {
+                    profile: appState.profile,
+                    macrosPct: appState.macrosPct,
+                    logs: appState.logs,
+                    customCatalog: appState.customCatalog,
+                    mealTemplates: appState.mealTemplates,
+                    geminiApiKey: appState.geminiApiKey || '',
+                    menuMealCount: appState.menuMealCount || 4,
+                    exerciseIntensity: appState.exerciseIntensity || 'medio'
+                }
             };
 
-            const jsonStr = JSON.stringify(backupPayload, null, 2);
+            const jsonStr = JSON.stringify(payload, null, 2);
             const blob = new Blob([jsonStr], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
 
@@ -4437,63 +4662,184 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
 
-            showToast('Copia guardada en nutriapp.json', '💾');
+            showToast('Copia guardada como nutriapp.json', '💾');
         }
 
         function importBackupFromFile(event) {
-            const file = event.target.files && event.target.files[0];
+            const file = event.target.files[0];
             if (!file) return;
 
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
                     const parsed = JSON.parse(e.target.result);
-                    if (!parsed || typeof parsed !== 'object') {
-                        throw new Error('Formato JSON no válido');
-                    }
+                    const sourceData = parsed.data || parsed;
 
-                    if (parsed.profile) appState.profile = { ...appState.profile, ...parsed.profile };
-                    if (parsed.macrosPct) appState.macrosPct = { ...appState.macrosPct, ...parsed.macrosPct };
-                    if (parsed.logs && typeof parsed.logs === 'object') appState.logs = parsed.logs;
-                    if (Array.isArray(parsed.customCatalog)) appState.customCatalog = parsed.customCatalog;
-                    if (Array.isArray(parsed.mealTemplates)) appState.mealTemplates = parsed.mealTemplates;
-                    if (typeof parsed.geminiApiKey === 'string') appState.geminiApiKey = parsed.geminiApiKey;
-                    if (parsed.geminiCache && typeof parsed.geminiCache === 'object') appState.geminiCache = parsed.geminiCache;
+                    if (sourceData.profile) appState.profile = { ...appState.profile, ...sourceData.profile };
+                    if (sourceData.macrosPct) appState.macrosPct = { ...appState.macrosPct, ...sourceData.macrosPct };
+                    if (sourceData.logs) appState.logs = sourceData.logs;
+                    if (Array.isArray(sourceData.customCatalog)) appState.customCatalog = sourceData.customCatalog;
+                    if (Array.isArray(sourceData.mealTemplates)) appState.mealTemplates = sourceData.mealTemplates;
+                    if (typeof sourceData.geminiApiKey === 'string') appState.geminiApiKey = sourceData.geminiApiKey;
+                    if (sourceData.menuMealCount && [2, 3, 4, 5].includes(parseInt(sourceData.menuMealCount, 10))) {
+                        appState.menuMealCount = parseInt(sourceData.menuMealCount, 10);
+                    }
+                    if (sourceData.exerciseIntensity && ['suave', 'medio', 'alta'].includes(sourceData.exerciseIntensity)) {
+                        appState.exerciseIntensity = sourceData.exerciseIntensity;
+                    }
 
                     saveStorage();
                     populateProfileUI();
                     updateSliderUI();
+                    updateMenuMealCountUI();
+                    updateExerciseIntensityUI();
                     renderApp();
                     showToast('Datos restaurados desde nutriapp.json', '✅');
                 } catch (err) {
-                    console.error('Error importando JSON:', err);
-                    showToast('Archivo JSON no válido o corrupto', '⚠️');
-                } finally {
-                    event.target.value = '';
+                    console.error('Error al importar JSON:', err);
+                    showToast('Archivo JSON no válido o corrupto', '❌');
                 }
+                event.target.value = '';
             };
             reader.readAsText(file);
         }
 
-        // ================= NAVEGACIÓN Y FECHAS =================
+        // ================= CALENDARIO MENSUAL FIJO EN CABECERA =================
+        function changeCalendarMonth(delta) {
+            appState.calendarViewDate = new Date(
+                appState.calendarViewDate.getFullYear(),
+                appState.calendarViewDate.getMonth() + delta,
+                1
+            );
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            if (!grid) return;
+
+            const year = appState.calendarViewDate.getFullYear();
+            const month = appState.calendarViewDate.getMonth();
+
+            const monthNames = [
+                'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+                'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+            ];
+            document.getElementById('calendarMonthYearLabel').textContent = `${monthNames[month]} ${year}`;
+
+            const firstDayOfMonth = new Date(year, month, 1);
+            let startWeekday = firstDayOfMonth.getDay() - 1;
+            if (startWeekday < 0) startWeekday = 6;
+
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayStr = getLocalDateStr();
+
+            let html = '';
+
+            for (let i = 0; i < startWeekday; i++) {
+                html += `<div class="h-7 rounded-lg"></div>`;
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateObj = new Date(year, month, day);
+                const dateStr = getLocalDateStr(dateObj);
+                const totals = calculateDayTotals(dateStr);
+
+                const isToday = dateStr === todayStr;
+                const isSelected = appState.selectedCalendarDateStr === dateStr || (!appState.selectedCalendarDateStr && dateStr === appState.currentDate);
+
+                let statusColorClass = 'bg-slate-50 text-slate-400 border-slate-100';
+                let dotHtml = '<span class="w-1 h-1 rounded-full bg-slate-300 mt-0.5"></span>';
+
+                if (totals.hasEntries) {
+                    if (totals.consumedKcal <= totals.totalBudget) {
+                        statusColorClass = 'bg-emerald-50 text-emerald-900 border-emerald-200 font-bold';
+                        dotHtml = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5"></span>';
+                    } else {
+                        statusColorClass = 'bg-rose-50 text-rose-900 border-rose-200 font-bold';
+                        dotHtml = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500 mt-0.5"></span>';
+                    }
+                }
+
+                const ringClass = isSelected ? 'ring-2 ring-brand-600 border-brand-600' : (isToday ? 'ring-1 ring-brand-400' : '');
+
+                html += `
+                    <button type="button" onclick="selectCalendarDay('${dateStr}')" class="h-7 rounded-lg border flex flex-col items-center justify-center text-[11px] transition active:scale-95 ${statusColorClass} ${ringClass}">
+                        <span class="leading-none">${day}</span>
+                        ${dotHtml}
+                    </button>
+                `;
+            }
+
+            grid.innerHTML = html;
+
+            if (appState.selectedCalendarDateStr) {
+                showCalendarDayDetail(appState.selectedCalendarDateStr);
+            }
+        }
+
+        function selectCalendarDay(dateStr) {
+            appState.selectedCalendarDateStr = dateStr;
+            renderCalendar();
+            showCalendarDayDetail(dateStr);
+        }
+
+        function showCalendarDayDetail(dateStr) {
+            const totals = calculateDayTotals(dateStr);
+            const card = document.getElementById('calendarDayDetailCard');
+            card.classList.remove('hidden');
+
+            document.getElementById('calDetailDate').textContent = dateStr;
+            document.getElementById('calDetailConsumed').textContent = `${totals.consumedKcal} kcal`;
+            document.getElementById('calDetailBudget').textContent = `${totals.totalBudget} kcal`;
+
+            const statusEl = document.getElementById('calDetailStatus');
+            if (!totals.hasEntries) {
+                statusEl.textContent = 'Sin registros';
+                statusEl.className = 'text-slate-400 font-bold';
+            } else if (totals.consumedKcal <= totals.totalBudget) {
+                statusEl.textContent = 'En objetivo';
+                statusEl.className = 'text-emerald-700 font-bold';
+            } else {
+                statusEl.textContent = `Excedido (+${totals.consumedKcal - totals.totalBudget})`;
+                statusEl.className = 'text-rose-600 font-bold';
+            }
+        }
+
+        function openSelectedCalendarDate() {
+            const targetDate = appState.selectedCalendarDateStr || appState.currentDate;
+            appState.currentDate = targetDate;
+            document.getElementById('datePicker').value = targetDate;
+            switchTab('tab-dieta');
+            renderApp();
+            showToast(`Editando fecha ${targetDate}`, '📅');
+        }
+
+        // ================= NAVEGACIÓN Y CABECERA FIJA =================
         function syncHeaderVisibility() {
             const isDieta = appState.activeTab === 'tab-dieta';
+            const isDiarioSubtab = isDieta && (appState.dietaSubtab !== 'menu');
             const isCalendario = appState.activeTab === 'tab-calendario';
             const isPerfil = appState.activeTab === 'tab-perfil';
 
-            document.getElementById('dateSwitcherBar').classList.toggle('hidden', isCalendario || isPerfil);
-            document.getElementById('dietaSubselectorBar').classList.toggle('hidden', !isDieta);
-            document.getElementById('stickyDietaBalance').classList.toggle('hidden', !isDieta || appState.dietaSubtab !== 'diario');
-            document.getElementById('stickyCalendarBlock').classList.toggle('hidden', !isCalendario);
+            const dateSwitcherBar = document.getElementById('dateSwitcherBar');
+            const dietaSubselectorBar = document.getElementById('dietaSubselectorBar');
+            const stickyDietaBalance = document.getElementById('stickyDietaBalance');
+            const stickyCalendarBlock = document.getElementById('stickyCalendarBlock');
+
+            if (dateSwitcherBar) dateSwitcherBar.classList.toggle('hidden', isCalendario || isPerfil);
+            if (dietaSubselectorBar) dietaSubselectorBar.classList.toggle('hidden', !isDieta);
+            if (stickyDietaBalance) stickyDietaBalance.classList.toggle('hidden', !isDiarioSubtab);
+            if (stickyCalendarBlock) stickyCalendarBlock.classList.toggle('hidden', !isCalendario);
         }
 
         function switchTab(tabId) {
-            if (tabId !== 'tab-dieta') {
-                stopManualMicCleanly(false);
-                stopMenuMicCleanly(false);
-            }
-            appState.activeTab = tabId;
+            if (manualMicActive) stopManualMicCleanly(false);
+            if (exMicActive) stopExerciseMicCleanly(false);
+            if (menuMicActive) stopMenuMicCleanly(false);
+            if (dinnerMicActive) stopDinnerMicCleanly(false);
 
+            appState.activeTab = tabId;
             document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
             document.getElementById(tabId).classList.remove('hidden');
 
@@ -4501,62 +4847,58 @@ Si ves varios alimentos en un plato, sepáralos en varios ítems claros.`;
                 btn.classList.remove('text-brand-600', 'font-bold');
                 btn.classList.add('text-slate-400', 'font-medium');
             });
-            const activeBtn = document.getElementById('nav-' + tabId);
-            activeBtn.classList.remove('text-slate-400', 'font-medium');
-            activeBtn.classList.add('text-brand-600', 'font-bold');
+
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-slate-400', 'font-medium');
+                activeBtn.classList.add('text-brand-600', 'font-bold');
+            }
 
             syncHeaderVisibility();
 
             if (tabId === 'tab-calendario') {
-                const parts = appState.currentDate.split('-');
-                appState.calendarViewDate = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, 1);
+                const [y, m, d] = appState.currentDate.split('-').map(Number);
+                appState.calendarViewDate = new Date(y, (m || 1) - 1, 1);
                 appState.selectedCalendarDateStr = appState.currentDate;
+                renderCalendar();
             }
 
-            renderApp();
-            window.scrollTo({ top: 0, behavior: 'instant' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function changeDate(deltaDays) {
-            stopManualMicCleanly(false);
-            stopMenuMicCleanly(false);
-            const parts = appState.currentDate.split('-');
-            const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-            d.setDate(d.getDate() + deltaDays);
-
-            appState.currentDate = getLocalDateStr(d);
+        function changeDate(daysDelta) {
+            const [y, m, d] = appState.currentDate.split('-').map(Number);
+            const currentObj = new Date(y, (m || 1) - 1, (d || 1) + daysDelta);
+            appState.currentDate = getLocalDateStr(currentObj);
             document.getElementById('datePicker').value = appState.currentDate;
             renderApp();
         }
 
-        function onDatePicked(val) {
-            if (!val) return;
-            stopManualMicCleanly(false);
-            stopMenuMicCleanly(false);
-            appState.currentDate = val;
+        function onDatePicked(newDateStr) {
+            if (!newDateStr) return;
+            appState.currentDate = newDateStr;
             renderApp();
         }
 
         function goToToday() {
-            stopManualMicCleanly(false);
-            stopMenuMicCleanly(false);
-            appState.currentDate = getLocalDateStr();
-            document.getElementById('datePicker').value = appState.currentDate;
+            const todayStr = getLocalDateStr();
+            appState.currentDate = todayStr;
+            document.getElementById('datePicker').value = todayStr;
             renderApp();
             showToast('Hoy', '📅');
         }
 
-        let toastTimeout = null;
+        let toastTimeout;
         function showToast(msg, icon = 'ℹ️') {
             const toast = document.getElementById('toastMessage');
             document.getElementById('toastText').textContent = msg;
             document.getElementById('toastIcon').textContent = icon;
-
             toast.classList.remove('hidden');
+
             clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => {
                 toast.classList.add('hidden');
-            }, 2400);
+            }, 2600);
         }
     </script>
 </body>

@@ -23,7 +23,7 @@
             }
         }
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -43,30 +43,40 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col pb-20 md:pb-8">
 
-    <!-- Unified Sticky Top Block (Top Date + TOPE Kcal Bar + Dieta Balance & Macros + Fixed Calendar) -->
+    <!-- Unified Sticky Top Block (Brand Header + Date Switcher + Dieta Balance & Macros + Fixed Calendar) -->
     <header id="mainStickyHeader" class="bg-brand-600 text-white sticky top-0 z-30 shadow-md">
-        <!-- Top Date + TOPE Kcal Bar (Replaces old Brand Header) -->
-        <div id="dateSwitcherBar" class="px-4 py-2">
-            <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 min-w-0">
-                    <button type="button" onclick="changeDate(-1)" aria-label="Día anterior" class="p-1.5 hover:bg-brand-700/80 rounded-lg transition text-white active:scale-95 shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7" />
-                        </svg>
-                    </button>
-                    <input type="date" id="datePicker" onchange="onDatePicked(this.value)" class="bg-transparent text-white font-bold text-center border-b border-brand-300/60 focus:outline-none cursor-pointer text-xs sm:text-sm">
-                    <button type="button" onclick="goToToday()" class="text-[11px] font-semibold bg-brand-800/90 hover:bg-brand-900 px-2 py-0.5 rounded-md text-brand-100 border border-brand-400/40 shrink-0">Hoy</button>
-                    <button type="button" onclick="changeDate(1)" aria-label="Día siguiente" class="p-1.5 hover:bg-brand-700/80 rounded-lg transition text-white active:scale-95 shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7" />
-                        </svg>
-                    </button>
+        <!-- Brand Header -->
+        <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between">
+            <div class="flex items-center space-x-2 min-w-0">
+                <span class="text-xl shrink-0">🍏</span>
+                <div class="min-w-0">
+                    <h1 class="text-base font-bold leading-tight truncate">NutriDiario</h1>
+                    <p class="text-[11px] text-brand-100 font-medium leading-tight truncate">Nutrición & Ejercicio</p>
                 </div>
+            </div>
+            <div class="text-right shrink-0">
+                <span class="block text-[10px] uppercase tracking-wider text-brand-100 font-semibold leading-tight">Meta Base</span>
+                <span id="headerBaseMeta" class="text-sm font-extrabold text-white leading-tight">1702 kcal</span>
+            </div>
+        </div>
 
-                <div class="text-right shrink-0">
-                    <span class="block text-[10px] uppercase tracking-wider text-brand-100 font-bold leading-tight">TOPE Kcal</span>
-                    <span id="headerBaseMeta" class="text-sm sm:text-base font-extrabold text-white leading-tight">1702 kcal</span>
+        <!-- Date Switcher Bar (Hidden on Calendar and Profile tabs) -->
+        <div id="dateSwitcherBar" class="bg-brand-700/70 backdrop-blur-sm px-4 py-1.5 border-t border-brand-500/30">
+            <div class="max-w-3xl mx-auto flex items-center justify-between text-sm">
+                <button type="button" onclick="changeDate(-1)" aria-label="Día anterior" class="p-1.5 hover:bg-brand-600/70 rounded-lg transition text-white active:scale-95 shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <div class="flex items-center gap-2 min-w-0">
+                    <input type="date" id="datePicker" onchange="onDatePicked(this.value)" class="bg-transparent text-white font-semibold text-center border-b border-brand-300/60 focus:outline-none cursor-pointer text-xs sm:text-sm">
+                    <button type="button" onclick="goToToday()" class="text-[11px] font-semibold bg-brand-800/90 hover:bg-brand-900 px-2 py-0.5 rounded-md text-brand-100 border border-brand-400/40 shrink-0">Hoy</button>
                 </div>
+                <button type="button" onclick="changeDate(1)" aria-label="Día siguiente" class="p-1.5 hover:bg-brand-600/70 rounded-lg transition text-white active:scale-95 shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
             </div>
         </div>
 
@@ -506,6 +516,45 @@
         </div>
     </nav>
 
+    <!-- Modal: ¿Qué ceno hoy? (Solo sugerencia, no modifica el diario) -->
+    <div id="whatDinnerModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-2xl max-h-[88vh] flex flex-col">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-2 shrink-0">
+                <div>
+                    <h3 class="text-base font-bold text-slate-800">✨ ¿Qué ceno hoy?</h3>
+                    <p class="text-[11px] text-slate-400">Sugerencia orientativa según lo que te queda hoy (no modifica tu diario)</p>
+                </div>
+                <button type="button" onclick="closeWhatDinnerModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+            </div>
+
+            <div class="overflow-y-auto space-y-3.5 pr-1 flex-1">
+                <!-- Resumen de lo que queda hoy -->
+                <div id="dinnerRemainingSummary" class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-xs space-y-1">
+                </div>
+
+                <!-- Input opcional + micrófono manual (sin autocorte) -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-medium text-slate-700">¿Qué tienes o vas a cenar? (opcional)</label>
+                    <div class="flex items-center gap-1.5">
+                        <input type="text" id="dinnerPromptInput" placeholder="Ej: voy a cenar queso batido, atún y tortitas (o vacío para ideas)" onkeydown="handleDinnerPromptKey(event)" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+                        <button type="button" id="dinnerMicBtn" onclick="toggleDinnerVoiceInput()" title="Pulsa para hablar (no se corta solo)" aria-label="Micrófono para qué ceno hoy" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 flex items-center justify-center text-sm shrink-0 transition active:scale-95">
+                            🎤
+                        </button>
+                    </div>
+                    <p id="dinnerMicStatus" class="text-[11px] text-slate-400">Pulsa 🎤 para hablar, ciérralo y pulsa Sugerir</p>
+                </div>
+
+                <button type="button" id="dinnerSuggestBtn" onclick="requestDinnerSuggestionsWithGemini()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition active:scale-95 shadow-sm flex items-center justify-center gap-1.5">
+                    <span>✨ Calcular cantidades / Sugerir cena</span>
+                </button>
+
+                <!-- Resultados de sugerencia -->
+                <div id="dinnerSuggestionResult" class="space-y-2.5">
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Edit Consumed Grams/Amount for Scanned Item -->
     <div id="editScannedGramsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full max-w-sm rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-2xl">
@@ -796,6 +845,19 @@
     </div>
 
     <script>
+        const DEFAULT_CATALOG = [
+            { id: 'cat-1', name: 'Huevo entero (mediano)', kcal: 155, protein: 13, carbs: 1.1, fat: 11, unitWeight: 50 },
+            { id: 'cat-2', name: 'Pechuga de pollo', kcal: 165, protein: 31, carbs: 0, fat: 3.6 },
+            { id: 'cat-3', name: 'Arroz blanco cocido', kcal: 130, protein: 2.7, carbs: 28, fat: 0.3 },
+            { id: 'cat-4', name: 'Avena en copos', kcal: 389, protein: 16.9, carbs: 66, fat: 6.9 },
+            { id: 'cat-5', name: 'Manzana fresca', kcal: 52, protein: 0.3, carbs: 14, fat: 0.2, unitWeight: 180 },
+            { id: 'cat-6', name: 'Plátano / Banano', kcal: 89, protein: 1.1, carbs: 23, fat: 0.3, unitWeight: 120 },
+            { id: 'cat-7', name: 'Aceite de oliva virgen extra', kcal: 884, protein: 0, carbs: 0, fat: 100 },
+            { id: 'cat-8', name: 'Leche entera', kcal: 61, protein: 3.2, carbs: 4.8, fat: 3.3 },
+            { id: 'cat-9', name: 'Pan integral', kcal: 247, protein: 13, carbs: 41, fat: 3.4, unitWeight: 40 },
+            { id: 'cat-10', name: 'Atún al natural', kcal: 116, protein: 26, carbs: 0, fat: 1 }
+        ];
+
         const MEAL_CATEGORIES = [
             { key: 'desayuno', title: 'Desayuno', icon: '🥣' },
             { key: 'almuerzo', title: 'Almuerzo', icon: '🥗' },
@@ -831,13 +893,7 @@
             customCatalog: [],
             mealTemplates: [],
             geminiApiKey: '',
-            geminiCache: {},
-            expandedMeals: {
-                desayuno: false,
-                almuerzo: false,
-                cena: false,
-                snacks: false
-            }
+            geminiCache: {}
         };
 
         let selectedFoodForModal = null;
@@ -882,9 +938,6 @@
 
                 const savedGeminiCache = localStorage.getItem('nd_gemini_cache');
                 if (savedGeminiCache) appState.geminiCache = JSON.parse(savedGeminiCache);
-
-                const savedExpanded = localStorage.getItem('nd_expanded_meals');
-                if (savedExpanded) appState.expandedMeals = { ...appState.expandedMeals, ...JSON.parse(savedExpanded) };
             } catch (e) {
                 console.error('Error cargando localStorage', e);
             }
@@ -899,22 +952,8 @@
                 localStorage.setItem('nd_templates', JSON.stringify(appState.mealTemplates));
                 localStorage.setItem('nd_gemini_key', appState.geminiApiKey || '');
                 localStorage.setItem('nd_gemini_cache', JSON.stringify(appState.geminiCache || {}));
-                localStorage.setItem('nd_expanded_meals', JSON.stringify(appState.expandedMeals || {}));
             } catch (e) {
                 console.error('Error guardando en localStorage', e);
-            }
-        }
-
-        function toggleMealExpanded(categoryKey) {
-            appState.expandedMeals[categoryKey] = !appState.expandedMeals[categoryKey];
-            saveStorage();
-            renderApp();
-        }
-
-        function ensureMealExpanded(categoryKey) {
-            if (!appState.expandedMeals[categoryKey]) {
-                appState.expandedMeals[categoryKey] = true;
-                saveStorage();
             }
         }
 
@@ -1008,7 +1047,7 @@
             const totals = calculateDayTotals(dateStr);
             const remainingKcal = totals.totalBudget - totals.consumedKcal;
 
-            document.getElementById('headerBaseMeta').textContent = `${totals.totalBudget} kcal`;
+            document.getElementById('headerBaseMeta').textContent = `${totals.bmr + totals.goalOffset} kcal`;
 
             document.getElementById('summaryRemainingKcal').innerHTML = `${remainingKcal} <span class="text-[11px] font-normal text-slate-500">kcal restantes</span>`;
             document.getElementById('summaryBmr').textContent = totals.bmr;
@@ -1175,7 +1214,7 @@
 
             if (pendingMoveMeal) {
                 const sourceCatObj = MEAL_CATEGORIES.find(c => c.key === pendingMoveMeal);
-                document.getElementById('moveBannerText').innerHTML = `<span class="font-bold">Mover turno completo:</span> selecciona el turno de destino (${sourceCatObj ? sourceCatObj.title : ''}).`;
+                document.getElementById('moveBannerText').innerHTML = `<span class="font-bold">Mover ${sourceCatObj ? sourceCatObj.title : 'turno'}:</span> toca "Mover aquí" en el turno destino.`;
                 moveBanner.classList.remove('hidden');
             } else {
                 moveBanner.classList.add('hidden');
@@ -1192,7 +1231,6 @@
                 const isSourceMeal = pendingMoveMeal === cat.key;
                 const isTargetForMove = pendingMoveMeal && pendingMoveMeal !== cat.key;
                 const isMicOnThisMeal = manualMicActive && manualMicCategory === cat.key;
-                const isExpanded = !!appState.expandedMeals[cat.key];
                 const fb = aiFeedbackByMeal[`${appState.currentDate}::${cat.key}`];
 
                 let feedbackHtml = '';
@@ -1230,52 +1268,37 @@
                     `;
                 }
 
-                const chevronSvg = isExpanded
-                    ? `<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7" /></svg>`
-                    : `<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" /></svg>`;
-
                 html += `
-                    <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border ${isSourceMeal ? 'border-brand-600 ring-2 ring-brand-200 bg-brand-50/20' : (isTargetForMove ? 'border-brand-400 ring-2 ring-brand-200' : 'border-slate-100')} space-y-2 transition">
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border ${isSourceMeal ? 'border-brand-600 ring-2 ring-brand-200 bg-brand-50/20' : (isTargetForMove ? 'border-brand-400 ring-2 ring-brand-200' : 'border-slate-100')} space-y-2.5 transition">
                         <div class="border-b border-slate-100 pb-2 space-y-1.5">
-                            <!-- Fila 1: Título del turno (izq) + P / C / G compactos a la misma altura (der / zona roja) -->
+                            <!-- Título del turno arriba para verse claro -->
                             <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-1.5 min-w-0 shrink-0">
-                                    <span class="text-base sm:text-lg leading-none">${cat.icon}</span>
-                                    <h3 class="font-bold text-slate-800 text-sm sm:text-base leading-none whitespace-nowrap">${cat.title}</h3>
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="text-lg shrink-0">${cat.icon}</span>
+                                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">${cat.title}</h3>
                                 </div>
-                                <div class="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold text-slate-600 leading-none shrink-0">
-                                    <span>P:<strong class="text-rose-600 font-bold ml-0.5">${catP}g</strong></span>
-                                    <span>C:<strong class="text-amber-600 font-bold ml-0.5">${catC}g</strong></span>
-                                    <span>G:<strong class="text-sky-600 font-bold ml-0.5">${catF}g</strong></span>
-                                </div>
+                                ${items.length > 0 ? `<p class="text-[11px] text-slate-500 font-medium shrink-0">P: <strong class="text-rose-600">${catP}g</strong> · C: <strong class="text-amber-600">${catC}g</strong> · G: <strong class="text-sky-600">${catF}g</strong></p>` : ''}
                             </div>
-
-                            <!-- Fila 2: Mover turno (si aplica) + Clonar, Guardar, Kcal y flechita compacta (zona amarilla) -->
-                            <div class="flex items-center justify-between gap-1.5">
-                                <div class="flex items-center gap-1.5 min-w-0">
+                            <!-- Línea debajo con Mover turno, Clonar, Guardar y Calorías -->
+                            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                                <div class="flex items-center gap-1.5 flex-wrap">
                                     ${isTargetForMove ? `
-                                        <button type="button" onclick="completeMoveMealTo('${cat.key}')" class="text-[11px] font-bold bg-brand-600 hover:bg-brand-700 text-white px-2 py-0.5 rounded-md transition active:scale-95 whitespace-nowrap">
+                                        <button type="button" onclick="completeMoveMealTo('${cat.key}')" class="text-[11px] font-bold bg-brand-600 hover:bg-brand-700 text-white px-2.5 py-1 rounded-lg transition active:scale-95">
                                             Mover aquí
                                         </button>
                                     ` : (items.length > 0 ? `
-                                        <button type="button" onclick="startMoveMeal('${cat.key}')" title="Mover todo el turno a otra comida" class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${isSourceMeal ? 'bg-brand-600 text-white border-brand-600' : 'bg-slate-50 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border-slate-200'} transition whitespace-nowrap">
+                                        <button type="button" onclick="startMoveMeal('${cat.key}')" title="Mover todo el turno a otra comida" class="text-[11px] font-bold px-2 py-1 rounded-lg border ${isSourceMeal ? 'bg-brand-600 text-white border-brand-600' : 'bg-slate-50 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border-slate-200'} transition">
                                             ${isSourceMeal ? 'Origen' : 'Mover turno'}
                                         </button>
                                     ` : '')}
-                                </div>
-
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    <button type="button" onclick="openCloneMealModal('${cat.key}')" title="Clonar comida a otra fecha o turno" class="text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md transition whitespace-nowrap">
+                                    <button type="button" onclick="openCloneMealModal('${cat.key}')" title="Clonar comida a otra fecha o turno" class="text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded-lg transition">
                                         Clonar
                                     </button>
-                                    <button type="button" onclick="saveMealAsTemplate('${cat.key}')" title="Guardar turno como favorita" class="text-[11px] font-semibold bg-brand-50 hover:bg-brand-100 text-brand-700 px-2 py-0.5 rounded-md border border-brand-200/70 transition whitespace-nowrap">
+                                    <button type="button" onclick="saveMealAsTemplate('${cat.key}')" title="Guardar turno como favorita" class="text-[11px] font-semibold bg-brand-50 hover:bg-brand-100 text-brand-700 px-2 py-1 rounded-lg border border-brand-200/70 transition">
                                         ★ Guardar
                                     </button>
-                                    <span class="text-xs sm:text-sm font-extrabold text-brand-600 pl-0.5 whitespace-nowrap">${catKcal} Kcal</span>
-                                    <button type="button" onclick="toggleMealExpanded('${cat.key}')" title="${isExpanded ? 'Plegar alimentos hacia arriba' : 'Desplegar alimentos añadidos'}" aria-label="${isExpanded ? 'Plegar alimentos' : 'Desplegar alimentos'}" class="w-5 h-5 rounded text-slate-500 hover:text-brand-700 hover:bg-slate-100 flex items-center justify-center shrink-0 transition active:scale-95">
-                                        ${chevronSvg}
-                                    </button>
                                 </div>
+                                <span class="text-xs sm:text-sm font-bold text-brand-600 ml-auto">${catKcal} kcal</span>
                             </div>
                         </div>
 
@@ -1294,15 +1317,22 @@
                                 <span id="micStatus-${cat.key}" class="${isMicOnThisMeal ? 'text-rose-600 font-semibold' : 'text-slate-400'} truncate">
                                     ${isMicOnThisMeal ? 'Grabando... vuelve a pulsar el micro al terminar' : 'Pulsa 🎤 para hablar, ciérralo y pulsa ✨ IA'}
                                 </span>
-                                <button type="button" onclick="openAiScanModal('${cat.key}')" title="Escanear alimento o etiqueta en ${cat.title}" aria-label="Cámara para ${cat.title}" class="text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg shrink-0 transition active:scale-95 flex items-center gap-1">
-                                    <span>📷 Cámara</span>
-                                </button>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    ${cat.key === 'cena' ? `
+                                        <button type="button" onclick="openWhatDinnerModal()" title="Sugerencia de cena o cantidades según macros restantes" class="text-[11px] font-bold text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-2 py-1 rounded-lg shrink-0 transition active:scale-95">
+                                            ✨ ¿Qué ceno hoy?
+                                        </button>
+                                    ` : ''}
+                                    <button type="button" onclick="openAiScanModal('${cat.key}')" title="Escanear alimento o etiqueta en ${cat.title}" aria-label="Cámara para ${cat.title}" class="text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg shrink-0 transition active:scale-95 flex items-center gap-1">
+                                        <span>📷 Cámara</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
                         ${feedbackHtml}
 
-                        ${isExpanded ? (items.length === 0 ? `
+                        ${items.length === 0 ? `
                             <p class="text-xs text-slate-400 italic py-1">Sin alimentos registrados</p>
                         ` : `
                             <div class="divide-y divide-slate-100 space-y-1">
@@ -1335,7 +1365,7 @@
                                     </div>
                                 `}).join('')}
                             </div>
-                        `) : ''}
+                        `}
                     </div>
                 `;
             });
@@ -1347,6 +1377,325 @@
                     el.value = preservedInputs[c.key];
                 }
             });
+        }
+
+        // ================= ¿QUÉ CENO HOY? (SOLO SUGERENCIA) =================
+        let dinnerMicActive = false;
+        let dinnerSpeechRecognition = null;
+        let dinnerMicBaseText = '';
+        let dinnerMicFinalText = '';
+        let dinnerMicRestartTimer = null;
+
+        function stopDinnerMicCleanly(withBeep = true) {
+            const wasActive = dinnerMicActive;
+            dinnerMicActive = false;
+            clearTimeout(dinnerMicRestartTimer);
+            const rec = dinnerSpeechRecognition;
+            dinnerSpeechRecognition = null;
+            if (rec) {
+                try { rec.onend = null; rec.stop(); } catch (_) {}
+            }
+            if (wasActive && withBeep) {
+                playMicCloseBeep();
+            }
+            updateDinnerMicUI();
+        }
+
+        function updateDinnerMicUI() {
+            const btn = document.getElementById('dinnerMicBtn');
+            const status = document.getElementById('dinnerMicStatus');
+            if (btn) {
+                btn.className = dinnerMicActive
+                    ? 'w-9 h-9 rounded-xl bg-rose-600 text-white border border-rose-700 flex items-center justify-center text-sm shrink-0 animate-pulse'
+                    : 'w-9 h-9 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 flex items-center justify-center text-sm shrink-0 transition active:scale-95';
+                btn.innerHTML = dinnerMicActive ? '⏹️' : '🎤';
+                btn.title = dinnerMicActive ? 'Pulsa para detener el micrófono' : 'Pulsa para hablar (no se corta solo)';
+            }
+            if (status) {
+                status.className = dinnerMicActive ? 'text-[11px] text-rose-600 font-semibold' : 'text-[11px] text-slate-400';
+                status.textContent = dinnerMicActive
+                    ? 'Grabando... vuelve a pulsar el micro al terminar'
+                    : 'Pulsa 🎤 para hablar, ciérralo y pulsa Calcular cantidades / Sugerir cena';
+            }
+        }
+
+        function createDinnerRecognitionInstance() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'es-ES';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 1;
+
+            recognition.onresult = function(event) {
+                const inputEl = document.getElementById('dinnerPromptInput');
+                let interim = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0]?.transcript || '';
+                    if (event.results[i].isFinal) {
+                        dinnerMicFinalText = (dinnerMicFinalText + ' ' + transcript).trim();
+                    } else {
+                        interim += ' ' + transcript;
+                    }
+                }
+                const combined = [dinnerMicBaseText, dinnerMicFinalText, interim.trim()].filter(Boolean).join(' ').trim();
+                if (inputEl) inputEl.value = combined;
+            };
+
+            recognition.onerror = function(event) {
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    stopDinnerMicCleanly(false);
+                    showToast('Permiso de micrófono denegado en el navegador', '⚠️');
+                }
+            };
+
+            recognition.onend = function() {
+                if (dinnerMicActive) {
+                    dinnerMicBaseText = (document.getElementById('dinnerPromptInput')?.value || '').trim();
+                    dinnerMicFinalText = '';
+                    clearTimeout(dinnerMicRestartTimer);
+                    dinnerMicRestartTimer = setTimeout(() => {
+                        if (!dinnerMicActive) return;
+                        try {
+                            const nextRec = createDinnerRecognitionInstance();
+                            dinnerSpeechRecognition = nextRec;
+                            nextRec.start();
+                        } catch (_) {}
+                    }, 120);
+                } else {
+                    dinnerSpeechRecognition = null;
+                    updateDinnerMicUI();
+                }
+            };
+
+            return recognition;
+        }
+
+        function toggleDinnerVoiceInput() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('Tu navegador no soporta dictado por voz. Escríbelo en la caja.', '⚠️');
+                return;
+            }
+
+            if (dinnerMicActive) {
+                stopDinnerMicCleanly(true);
+                showToast('Micrófono cerrado. Pulsa para calcular o sugerir', '🔔');
+                return;
+            }
+
+            stopDinnerMicCleanly(false);
+            const inputEl = document.getElementById('dinnerPromptInput');
+            dinnerMicBaseText = (inputEl ? inputEl.value : '').trim();
+            dinnerMicFinalText = '';
+            dinnerMicActive = true;
+
+            const recognition = createDinnerRecognitionInstance();
+            dinnerSpeechRecognition = recognition;
+            updateDinnerMicUI();
+
+            try {
+                recognition.start();
+                showToast('Micrófono abierto. Habla y vuelve a pulsarlo al acabar', '🎤');
+            } catch (_) {
+                stopDinnerMicCleanly(false);
+                showToast('No se pudo iniciar el micrófono', '⚠️');
+            }
+        }
+
+        function handleDinnerPromptKey(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                requestDinnerSuggestionsWithGemini();
+            }
+        }
+
+        function getDayRemainingMacros(dateStr) {
+            const totals = calculateDayTotals(dateStr);
+            const targetP = Math.round((totals.totalBudget * (appState.macrosPct.P / 100)) / 4);
+            const targetC = Math.round((totals.totalBudget * (appState.macrosPct.C / 100)) / 4);
+            const targetF = Math.round((totals.totalBudget * (appState.macrosPct.F / 100)) / 9);
+
+            return {
+                remainingKcal: Math.round(totals.totalBudget - totals.consumedKcal),
+                remP: Math.round((targetP - totals.currentP) * 10) / 10,
+                remC: Math.round((targetC - totals.currentC) * 10) / 10,
+                remF: Math.round((targetF - totals.currentF) * 10) / 10,
+                targetP,
+                targetC,
+                targetF,
+                currentP: totals.currentP,
+                currentC: totals.currentC,
+                currentF: totals.currentF
+            };
+        }
+
+        function formatBalanceBadge(val, unit = 'g') {
+            if (val > 0) return `<span class="text-emerald-700 font-bold">Quedan ${val}${unit}</span>`;
+            if (val < 0) return `<span class="text-rose-600 font-bold">Pasado +${Math.abs(val)}${unit}</span>`;
+            return `<span class="text-slate-600 font-bold">Cubierto (0${unit})</span>`;
+        }
+
+        function openWhatDinnerModal() {
+            stopDinnerMicCleanly(false);
+            const rem = getDayRemainingMacros(appState.currentDate);
+            document.getElementById('dinnerRemainingSummary').innerHTML = `
+                <div class="font-bold text-slate-800">Te queda hoy para cerrar el día:</div>
+                <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] pt-0.5">
+                    <span>🔥 <strong>${rem.remainingKcal} kcal</strong></span>
+                    <span>🥩 Prot: ${formatBalanceBadge(rem.remP, 'g')}</span>
+                    <span>🌾 Carbos: ${formatBalanceBadge(rem.remC, 'g')}</span>
+                    <span>🥑 Grasas: ${formatBalanceBadge(rem.remF, 'g')}</span>
+                </div>
+            `;
+            document.getElementById('dinnerPromptInput').value = '';
+            document.getElementById('dinnerSuggestionResult').innerHTML = '';
+            updateDinnerMicUI();
+            document.getElementById('whatDinnerModal').classList.remove('hidden');
+        }
+
+        function closeWhatDinnerModal() {
+            stopDinnerMicCleanly(false);
+            document.getElementById('whatDinnerModal').classList.add('hidden');
+        }
+
+        async function callGeminiDinnerAdvisor(apiKey, prompt) {
+            const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
+            let lastError = null;
+
+            for (const modelName of models) {
+                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: {
+                            temperature: 0.3,
+                            responseMimeType: 'application/json',
+                            responseSchema: {
+                                type: 'OBJECT',
+                                properties: {
+                                    summary: { type: 'STRING' },
+                                    options: {
+                                        type: 'ARRAY',
+                                        items: {
+                                            type: 'OBJECT',
+                                            properties: {
+                                                title: { type: 'STRING' },
+                                                quantitiesText: { type: 'STRING' },
+                                                kcal: { type: 'NUMBER' },
+                                                protein: { type: 'NUMBER' },
+                                                carbs: { type: 'NUMBER' },
+                                                fat: { type: 'NUMBER' },
+                                                note: { type: 'STRING' }
+                                            },
+                                            required: ['title', 'quantitiesText', 'kcal', 'protein', 'carbs', 'fat', 'note']
+                                        }
+                                    }
+                                },
+                                required: ['summary', 'options']
+                            }
+                        }
+                    })
+                });
+
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+                    const parsed = JSON.parse(rawText);
+                    if (parsed && Array.isArray(parsed.options) && parsed.options.length > 0) {
+                        return parsed;
+                    }
+                    lastError = new Error('Respuesta vacía de Gemini');
+                    continue;
+                }
+
+                const msg = data?.error?.message || `HTTP ${res.status}`;
+                lastError = new Error(`${modelName}: ${msg}`);
+                if (res.status === 400 && msg.toLowerCase().includes('api key')) {
+                    throw lastError;
+                }
+            }
+
+            throw lastError || new Error('No se pudo obtener recomendación de Gemini');
+        }
+
+        async function requestDinnerSuggestionsWithGemini() {
+            if (dinnerMicActive) {
+                stopDinnerMicCleanly(true);
+                await new Promise(resolve => setTimeout(resolve, 180));
+            }
+
+            const localKey = (appState.geminiApiKey || window.GEMINI_API_KEY || '').trim();
+            if (!localKey) {
+                showToast('Pon tu Gemini API Key en la pestaña Perfil', '⚠️');
+                return;
+            }
+
+            const userInput = (document.getElementById('dinnerPromptInput')?.value || '').trim();
+            const rem = getDayRemainingMacros(appState.currentDate);
+            const btn = document.getElementById('dinnerSuggestBtn');
+            const resultBox = document.getElementById('dinnerSuggestionResult');
+
+            btn.disabled = true;
+            btn.innerHTML = '<span>Calculando...</span>';
+
+            try {
+                const prompt = `Eres un asesor nutricional práctico y directo. El usuario quiere saber qué cenar hoy o qué cantidades exactas comer para no pasarse de su objetivo diario.
+Balance restante del día hoy:
+- Calorías restantes: ${rem.remainingKcal} kcal
+- Proteína restante: ${rem.remP}g (consumido ${rem.currentP}g / objetivo ${rem.targetP}g)
+- Carbohidratos restantes: ${rem.remC}g (consumido ${rem.currentC}g / objetivo ${rem.targetC}g)
+- Grasas restantes: ${rem.remF}g (consumido ${rem.currentF}g / objetivo ${rem.targetF}g)
+
+${userInput
+    ? `El usuario indica lo que tiene o va a cenar: "${userInput}". Calcula y ajusta las cantidades concretas (en gramos o unidades) de esos alimentos para quedarse por debajo o dentro de sus calorías restantes, priorizando cubrir macros deficitarios (especialmente proteína si falta) y minimizando los que ya están justos o excedidos (especialmente carbos y grasas cuando ya van al límite o pasados). Si es necesario, puedes dar 1 a 2 variantes o porciones claras.`
+    : `El usuario no ha indicado alimentos concretos. Propón 3 opciones de cena fáciles y ligeras basadas en básicos habituales de nevera y despensa: yogures, queso batido, queso fresco, lácteos, ensaladas, latas de conserva (atún, caballa, mejillones, etc.), huevos o pollo/pavo. Prioriza los macros deficitarios (especialmente proteína si falta) y minimiza los que ya estén justos o pasados, sin superar las calorías restantes.`
+}
+
+Responde en español con un JSON que contenga:
+- "summary": 1 frase corta indicando qué priorizar hoy (ej: priorizar proteína y contener carbos/grasas).
+- "options": array de 1 a 3 opciones, cada una con:
+  - "title": nombre breve de la opción
+  - "quantitiesText": cantidades exactas en gramos o unidades de cada alimento (ej: "180 g de queso fresco batido 0%, 1 lata de atún al natural escurrida (56 g), 2 tortitas de arroz")
+  - "kcal": kcal estimadas de la opción (número)
+  - "protein": gramos de proteína (1 decimal)
+  - "carbs": gramos de carbohidratos (1 decimal)
+  - "fat": gramos de grasas (1 decimal)
+  - "note": breve aclaración de cómo encaja con lo que queda hoy (y si conviene quedarse algo por debajo).`;
+
+                const data = await callGeminiDinnerAdvisor(localKey, prompt);
+                const optionsHtml = data.options.map(opt => `
+                    <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-1.5 text-xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="font-bold text-slate-800 text-xs sm:text-sm">${opt.title}</span>
+                            <span class="font-extrabold text-brand-700 shrink-0">${Math.round(Number(opt.kcal) || 0)} kcal</span>
+                        </div>
+                        <p class="text-slate-700 font-medium leading-snug">${opt.quantitiesText}</p>
+                        <div class="flex flex-wrap gap-2 text-[11px] font-semibold pt-0.5">
+                            <span class="text-rose-600">P: ${opt.protein}g</span>
+                            <span class="text-amber-600">C: ${opt.carbs}g</span>
+                            <span class="text-sky-600">G: ${opt.fat}g</span>
+                        </div>
+                        ${opt.note ? `<p class="text-[11px] text-slate-500 pt-1 border-t border-slate-200/60">${opt.note}</p>` : ''}
+                    </div>
+                `).join('');
+
+                resultBox.innerHTML = `
+                    ${data.summary ? `<div class="bg-brand-50/80 border border-brand-200 rounded-xl px-3 py-2 text-xs font-semibold text-brand-900">${data.summary}</div>` : ''}
+                    ${optionsHtml}
+                    <p class="text-[10px] text-slate-400 text-center">Solo sugerencia: luego anota en Cena lo que realmente hayas tomado.</p>
+                `;
+            } catch (err) {
+                console.error('Error en ¿Qué ceno hoy?:', err);
+                const detail = (err && err.message) ? err.message.slice(0, 110) : 'Error al consultar con Gemini';
+                resultBox.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-700 font-medium">${detail}</div>`;
+                showToast(detail, '⚠️');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>✨ Calcular cantidades / Sugerir cena</span>';
+            }
         }
 
         function startMoveMeal(fromCategory) {
@@ -1383,7 +1732,6 @@
             }
             dayLog.meals[targetCategory].push(...sourceItems);
             dayLog.meals[pendingMoveMeal] = [];
-            ensureMealExpanded(targetCategory);
             const movedFromObj = MEAL_CATEGORIES.find(c => c.key === pendingMoveMeal);
             const movedToObj = MEAL_CATEGORIES.find(c => c.key === targetCategory);
             pendingMoveMeal = null;
@@ -1427,9 +1775,6 @@
             const destLog = getDayLog(targetDate);
             const clonedItems = JSON.parse(JSON.stringify(sourceItems));
             destLog.meals[targetCategory].push(...clonedItems);
-            if (targetDate === appState.currentDate) {
-                ensureMealExpanded(targetCategory);
-            }
 
             saveStorage();
             closeCloneMealModal();
@@ -1502,7 +1847,6 @@
             const targetCat = document.getElementById('favTargetCategory').value || tpl.category || 'desayuno';
             const dayLog = getDayLog(appState.currentDate);
             dayLog.meals[targetCat].push(...JSON.parse(JSON.stringify(tpl.items)));
-            ensureMealExpanded(targetCat);
             saveStorage();
             closeFavoritesModal();
             renderApp();
@@ -1809,7 +2153,6 @@ Si es una etiqueta nutricional, extrae los valores de energía y macronutrientes
             }));
 
             dayLog.meals[categoryKey].push(...cleanItems);
-            ensureMealExpanded(categoryKey);
             saveStorage();
             closeAiScanModal();
             renderApp();
@@ -1920,7 +2263,6 @@ Si es una etiqueta nutricional, extrae los valores de energía y macronutrientes
 
             const dayLog = getDayLog(appState.currentDate);
             dayLog.meals[category].push(itemToSave);
-            ensureMealExpanded(category);
 
             saveStorage();
             closeFoodModal();
@@ -2406,7 +2748,6 @@ Si el usuario no especifica cantidad, usa una ración estándar realista.`;
             const dayLog = getDayLog(appState.currentDate);
             const cloned = JSON.parse(JSON.stringify(items));
             dayLog.meals[categoryKey].push(...cloned);
-            ensureMealExpanded(categoryKey);
             saveStorage();
             renderApp();
         }
@@ -2592,7 +2933,7 @@ Si el usuario no especifica cantidad, usa una ración estándar realista.`;
         // ================= BACKUP (nutriapp.json) =================
         function exportBackupToFile() {
             const dataToExport = {
-                version: '1.2',
+                version: '1.1',
                 exportDate: new Date().toISOString(),
                 profile: appState.profile,
                 macrosPct: appState.macrosPct,
@@ -2600,8 +2941,7 @@ Si el usuario no especifica cantidad, usa una ración estándar realista.`;
                 customCatalog: appState.customCatalog,
                 mealTemplates: appState.mealTemplates,
                 geminiApiKey: appState.geminiApiKey,
-                geminiCache: appState.geminiCache,
-                expandedMeals: appState.expandedMeals
+                geminiCache: appState.geminiCache
             };
 
             const jsonStr = JSON.stringify(dataToExport, null, 2);
@@ -2635,9 +2975,6 @@ Si el usuario no especifica cantidad, usa una ración estándar realista.`;
                         appState.mealTemplates = imported.mealTemplates || [];
                         appState.geminiApiKey = imported.geminiApiKey || appState.geminiApiKey || '';
                         appState.geminiCache = imported.geminiCache || {};
-                        if (imported.expandedMeals) {
-                            appState.expandedMeals = { ...appState.expandedMeals, ...imported.expandedMeals };
-                        }
 
                         saveStorage();
                         populateProfileUI();

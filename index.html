@@ -208,7 +208,6 @@
         <!-- Sticky Calendar Block inside Calendario Tab (Fixed, no scroll movement) -->
         <div id="stickyCalendarBlock" class="hidden bg-white text-slate-800 border-b border-slate-200/80 shadow-sm">
             <div class="max-w-3xl mx-auto px-4 py-2.5 flex flex-col gap-1.5">
-                <!-- Calendar Header & High-Visibility Month Switcher -->
                 <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
                     <div class="flex items-center gap-2 min-w-0">
                         <div class="w-8 h-8 rounded-xl bg-brand-50 border border-brand-200/80 flex items-center justify-center text-base shrink-0">📅</div>
@@ -230,7 +229,6 @@
                     </div>
                 </div>
 
-                <!-- Circular Legend -->
                 <div class="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-xl text-[10px] border border-slate-100 gap-2">
                     <div class="flex items-center gap-1.5 shrink-0">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
@@ -246,16 +244,13 @@
                     </div>
                 </div>
 
-                <!-- Weekdays Header -->
                 <div class="grid grid-cols-7 gap-1 text-center font-bold text-[10px] text-slate-400">
                     <div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div>
                 </div>
 
-                <!-- Compact Days Grid -->
                 <div id="calendarGrid" class="grid grid-cols-7 gap-1">
                 </div>
 
-                <!-- Selected Day Compact Strip -->
                 <div id="calendarDayDetailCard" class="hidden bg-brand-50/70 rounded-xl px-2.5 py-2 border border-brand-200/80 flex items-center justify-between gap-2 text-[11px]">
                     <div class="min-w-0">
                         <div class="font-bold text-slate-800 truncate" id="calDetailDate">Día</div>
@@ -285,7 +280,6 @@
 
             <!-- SUBVISTA 1A: DIARIO -->
             <div id="dieta-subview-diario" class="space-y-4">
-                <!-- Whole-Meal Two-Tap Move Banner -->
                 <div id="moveBanner" class="hidden bg-brand-50 border border-brand-200 text-brand-800 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs shadow-sm">
                     <div id="moveBannerText">
                         <span class="font-bold">Mover turno completo:</span> selecciona el turno de destino.
@@ -295,23 +289,20 @@
                     </button>
                 </div>
 
-                <!-- Daily Meal Category Breakdown -->
                 <div id="mealsCategoryList" class="space-y-3">
                 </div>
             </div>
 
-            <!-- SUBVISTA 1B: MENÚ IA (SEGÚN NEVERA/CASA Y MACROS OBJETIVO) -->
+            <!-- SUBVISTA 1B: MENÚ IA (SEGÚN LO QUE TIENES EN CASA Y MACROS OBJETIVO) -->
             <div id="dieta-subview-menu" class="hidden space-y-3.5">
-                <!-- Resumen de objetivos del día para referencia -->
                 <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                     <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
                         <div>
                             <h3 class="text-sm sm:text-base font-bold text-slate-800">🍽️ Generador de Menú Diario con IA</h3>
-                            <p class="text-[11px] text-slate-400">Dime qué tienes en la nevera o en casa y te reparto el menú según tus macros de hoy</p>
+                            <p class="text-[11px] text-slate-400">Porciones realistas según tus macros, sin dulces en la cena y con edición ingrediente a ingrediente</p>
                         </div>
                     </div>
 
-                    <!-- Objetivo calórico y macros del día actual -->
                     <div id="menuDailyTargetsStrip" class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-xs space-y-1">
                     </div>
 
@@ -334,24 +325,24 @@
                         </div>
                     </div>
 
-                    <!-- Dictado por voz manual + texto de lo que hay en la nevera -->
+                    <!-- Dictado por voz manual + texto: ¿Qué tienes en casa? -->
                     <div class="space-y-1.5">
-                        <label class="block text-xs font-semibold text-slate-700">¿Qué tienes en la nevera o despensa?</label>
+                        <label class="block text-xs font-semibold text-slate-700">¿Qué tienes en casa?</label>
                         <div class="flex items-start gap-2">
-                            <textarea id="menuFridgeInput" rows="3" placeholder="Ej: tengo huevos, pechuga de pollo, arroz, avena, queso batido, atún en lata, plátanos, pan integral y aceite de oliva..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white resize-none"></textarea>
-                            <button type="button" id="menuMicBtn" onclick="toggleMenuVoiceInput()" title="Pulsa para hablar (no se corta solo)" aria-label="Micrófono para dictar lo que hay en la nevera" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 flex items-center justify-center text-base shrink-0 transition active:scale-95">
+                            <textarea id="menuFridgeInput" rows="3" placeholder="Ej: huevos, pechuga de pollo, pasta, queso, galletas, avena, yogures, atún, arroz..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white resize-none"></textarea>
+                            <button type="button" id="menuMicBtn" onclick="toggleMenuVoiceInput()" title="Pulsa para hablar (no se corta solo)" aria-label="Micrófono para dictar lo que tienes en casa" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 flex items-center justify-center text-base shrink-0 transition active:scale-95">
                                 🎤
                             </button>
                         </div>
                         <p id="menuMicStatus" class="text-[11px] text-slate-400">Pulsa 🎤 para hablar, vuelve a pulsarlo al acabar y genera el menú</p>
                     </div>
 
-                    <button type="button" id="generateDailyMenuBtn" onclick="generateDailyMenuWithGemini()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition active:scale-95 shadow-sm flex items-center justify-center gap-1.5">
+                    <button type="button" id="generateDailyMenuBtn" onclick="generateDailyMenuWithGemini(false)" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition active:scale-95 shadow-sm flex items-center justify-center gap-1.5">
                         <span>✨ Generar Menú del Día</span>
                     </button>
                 </div>
 
-                <!-- Resultado del menú generado (solo propuesta, no modifica el diario) -->
+                <!-- Resultado del menú generado con edición por ingrediente + Generar otro + Apuntar a diario -->
                 <div id="menuGeneratedResult" class="space-y-3">
                 </div>
             </div>
@@ -359,8 +350,6 @@
 
         <!-- ================= TAB 2: EJERCICIO ================= -->
         <section id="tab-ejercicio" class="tab-content space-y-4 hidden">
-
-            <!-- Steps Card -->
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div class="flex items-center gap-2.5">
@@ -381,7 +370,6 @@
                 </div>
             </div>
 
-            <!-- Manual Exercise Log -->
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div class="flex items-center gap-2.5">
@@ -420,8 +408,6 @@
 
         <!-- ================= TAB 4: PERFIL Y CONFIGURACIÓN ================= -->
         <section id="tab-perfil" class="tab-content space-y-4 hidden">
-
-            <!-- Personal Data & BMR Form -->
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
                 <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
                     <span class="text-2xl">👤</span>
@@ -478,7 +464,6 @@
                 </form>
             </div>
 
-            <!-- Independent Macronutrient Ratio Sliders Card -->
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div class="flex items-center gap-2.5">
@@ -523,7 +508,6 @@
                 </div>
             </div>
 
-            <!-- BACKUP & EXPORT/IMPORT CARD -->
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
                 <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
                     <span class="text-2xl">💾</span>
@@ -590,6 +574,51 @@
         </div>
     </nav>
 
+    <!-- Modal: Editar ingrediente individual del Menú IA -->
+    <div id="editMenuIngredientModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-sm rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-start gap-2 border-b border-slate-100 pb-2">
+                <div class="min-w-0">
+                    <h3 class="text-base font-bold text-slate-800 truncate" id="editMenuIngTitle">Editar ingrediente</h3>
+                    <p class="text-[11px] text-slate-400">Ajusta la cantidad y se recalculan kcal y macros de la comida y del menú</p>
+                </div>
+                <button type="button" onclick="closeEditMenuIngredientModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+            </div>
+
+            <form onsubmit="confirmEditMenuIngredient(event)" class="space-y-3">
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="col-span-2">
+                        <label id="editMenuIngAmountLabel" class="block text-xs font-medium text-slate-600 mb-1">Cantidad (g)</label>
+                        <input type="number" id="editMenuIngAmountInput" step="any" min="0.1" required oninput="updateEditMenuIngPreview()" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Unidad</label>
+                        <select id="editMenuIngUnitSelect" onchange="updateEditMenuIngPreview()" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="grams">g</option>
+                            <option value="units">ud</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs space-y-1">
+                    <div class="flex justify-between font-bold text-slate-800">
+                        <span>Nuevo valor del ingrediente:</span>
+                        <span id="editMenuIngPreviewKcal" class="text-brand-600">0 kcal</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-[11px] text-slate-600 pt-1 border-t border-slate-200/60">
+                        <div>Prot: <strong id="editMenuIngPreviewP" class="text-rose-600">0g</strong></div>
+                        <div>Carb: <strong id="editMenuIngPreviewC" class="text-amber-600">0g</strong></div>
+                        <div>Grasa: <strong id="editMenuIngPreviewF" class="text-sky-600">0g</strong></div>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 rounded-xl text-sm transition active:scale-95 shadow-sm">
+                    Aplicar cambio
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- Modal: ¿Qué ceno hoy? (Solo sugerencia, no modifica el diario) -->
     <div id="whatDinnerModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-2xl max-h-[88vh] flex flex-col">
@@ -602,11 +631,9 @@
             </div>
 
             <div class="overflow-y-auto space-y-3.5 pr-1 flex-1">
-                <!-- Resumen de lo que queda hoy -->
                 <div id="dinnerRemainingSummary" class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-xs space-y-1">
                 </div>
 
-                <!-- Input opcional + micrófono manual (sin autocorte) -->
                 <div class="space-y-1.5">
                     <label class="block text-xs font-medium text-slate-700">¿Qué tienes o vas a cenar? (opcional)</label>
                     <div class="flex items-center gap-1.5">
@@ -622,7 +649,6 @@
                     <span>✨ Calcular cantidades / Sugerir cena</span>
                 </button>
 
-                <!-- Resultados de sugerencia -->
                 <div id="dinnerSuggestionResult" class="space-y-2.5">
                 </div>
             </div>
@@ -729,7 +755,7 @@
         </div>
     </div>
 
-    <!-- Modal: Dual Custom Food Creation (Macros Calculated OR Flat Calories) -->
+    <!-- Modal: Dual Custom Food Creation -->
     <div id="customFoodModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-2xl">
             <div class="flex justify-between items-center border-b border-slate-100 pb-2">
@@ -919,19 +945,6 @@
     </div>
 
     <script>
-        const DEFAULT_CATALOG = [
-            { id: 'cat-1', name: 'Huevo entero (mediano)', kcal: 155, protein: 13, carbs: 1.1, fat: 11, unitWeight: 50 },
-            { id: 'cat-2', name: 'Pechuga de pollo', kcal: 165, protein: 31, carbs: 0, fat: 3.6 },
-            { id: 'cat-3', name: 'Arroz blanco cocido', kcal: 130, protein: 2.7, carbs: 28, fat: 0.3 },
-            { id: 'cat-4', name: 'Avena en copos', kcal: 389, protein: 16.9, carbs: 66, fat: 6.9 },
-            { id: 'cat-5', name: 'Manzana fresca', kcal: 52, protein: 0.3, carbs: 14, fat: 0.2, unitWeight: 180 },
-            { id: 'cat-6', name: 'Plátano / Banano', kcal: 89, protein: 1.1, carbs: 23, fat: 0.3, unitWeight: 120 },
-            { id: 'cat-7', name: 'Aceite de oliva virgen extra', kcal: 884, protein: 0, carbs: 0, fat: 100 },
-            { id: 'cat-8', name: 'Leche entera', kcal: 61, protein: 3.2, carbs: 4.8, fat: 3.3 },
-            { id: 'cat-9', name: 'Pan integral', kcal: 247, protein: 13, carbs: 41, fat: 3.4, unitWeight: 40 },
-            { id: 'cat-10', name: 'Atún al natural', kcal: 116, protein: 26, carbs: 0, fat: 1 }
-        ];
-
         const MEAL_CATEGORIES = [
             { key: 'desayuno', title: 'Desayuno', icon: '🥣' },
             { key: 'almuerzo', title: 'Almuerzo', icon: '🥗' },
@@ -982,6 +995,10 @@
         let scanImageMimeType = 'image/jpeg';
         let editableScanRows = [];
         let editingScannedTarget = null;
+
+        // Estado del Menú IA editable ingrediente a ingrediente
+        let currentGeneratedMenuData = null;
+        let editingMenuIngredientTarget = null;
 
         window.onload = function() {
             loadFromStorage();
@@ -1179,6 +1196,9 @@
             document.getElementById('barF').style.width = `${Math.min(100, (totals.currentF / Math.max(1, targetF_grams)) * 100)}%`;
 
             renderMenuDailyTargetsStrip(totals, { targetP_grams, targetC_grams, targetF_grams });
+            if (currentGeneratedMenuData) {
+                renderGeneratedMenuView(currentGeneratedMenuData, totals, { targetP_grams, targetC_grams, targetF_grams });
+            }
             renderMealsTab(dayLog, totals, { targetP_grams, targetC_grams, targetF_grams });
 
             document.getElementById('inputSteps').value = dayLog.steps !== null && dayLog.steps !== undefined ? dayLog.steps : '';
@@ -1190,7 +1210,7 @@
             renderCalendar();
         }
 
-        // ================= SUBSELECTOR DIARIO / MENÚ IA (OPCIÓN 1 PÍLDORA DESLIZANTE) =================
+        // ================= SUBSELECTOR DIARIO / MENÚ IA =================
         function switchDietaSubtab(subtab) {
             if (subtab !== 'menu' && menuMicActive) {
                 stopMenuMicCleanly(false);
@@ -1382,7 +1402,261 @@
             }
         }
 
-        async function callGeminiDailyMenuAdvisor(apiKey, prompt) {
+        function inferDiaryCategoryFromTitle(title = '', index = 0, totalMeals = 4) {
+            const t = String(title).toLowerCase();
+            if (t.includes('desayuno')) return 'desayuno';
+            if (t.includes('cena')) return 'cena';
+            if (t.includes('almuerzo') || t.includes('comida')) return 'almuerzo';
+            if (t.includes('merienda') || t.includes('media mañana') || t.includes('snack')) return 'snacks';
+
+            if (totalMeals === 2) return index === 0 ? 'almuerzo' : 'cena';
+            if (totalMeals === 3) return index === 0 ? 'desayuno' : (index === 1 ? 'almuerzo' : 'cena');
+            if (totalMeals === 4) return ['desayuno', 'almuerzo', 'snacks', 'cena'][index] || 'snacks';
+            return ['desayuno', 'snacks', 'almuerzo', 'snacks', 'cena'][index] || 'snacks';
+        }
+
+        function recalculateMenuTotalsFromMeals(menuData) {
+            if (!menuData || !Array.isArray(menuData.meals)) return menuData;
+
+            let sumKcal = 0;
+            let sumP = 0;
+            let sumC = 0;
+            let sumF = 0;
+
+            menuData.meals.forEach((meal, mIdx) => {
+                if (!Array.isArray(meal.ingredients)) meal.ingredients = [];
+                let mKcal = 0;
+                let mP = 0;
+                let mC = 0;
+                let mF = 0;
+
+                meal.ingredients.forEach(ing => {
+                    const amt = Math.max(0.1, Number(ing.amount) || 1);
+                    const kcal = Math.max(0, Math.round(Number(ing.kcal) || 0));
+                    const prot = Math.max(0, Math.round((Number(ing.protein) || 0) * 10) / 10);
+                    const carbs = Math.max(0, Math.round((Number(ing.carbs) || 0) * 10) / 10);
+                    const fat = Math.max(0, Math.round((Number(ing.fat) || 0) * 10) / 10);
+
+                    ing.amount = Math.round(amt * 100) / 100;
+                    ing.unit = ing.unit === 'units' ? 'units' : 'grams';
+                    ing.kcal = kcal;
+                    ing.protein = prot;
+                    ing.carbs = carbs;
+                    ing.fat = fat;
+
+                    mKcal += kcal;
+                    mP += prot;
+                    mC += carbs;
+                    mF += fat;
+                });
+
+                meal.kcal = Math.round(mKcal);
+                meal.protein = Math.round(mP * 10) / 10;
+                meal.carbs = Math.round(mC * 10) / 10;
+                meal.fat = Math.round(mF * 10) / 10;
+                meal.diaryCategory = meal.diaryCategory || inferDiaryCategoryFromTitle(meal.mealTitle, mIdx, menuData.meals.length);
+
+                sumKcal += meal.kcal;
+                sumP += meal.protein;
+                sumC += meal.carbs;
+                sumF += meal.fat;
+            });
+
+            menuData.totalKcal = Math.round(sumKcal);
+            menuData.totalProtein = Math.round(sumP * 10) / 10;
+            menuData.totalCarbs = Math.round(sumC * 10) / 10;
+            menuData.totalFat = Math.round(sumF * 10) / 10;
+            return menuData;
+        }
+
+        function renderGeneratedMenuView(menuData, totals, targets) {
+            const resultBox = document.getElementById('menuGeneratedResult');
+            if (!resultBox || !menuData || !Array.isArray(menuData.meals)) return;
+
+            recalculateMenuTotalsFromMeals(menuData);
+
+            const mealsHtml = menuData.meals.map((m, mIdx) => {
+                const ingsHtml = (m.ingredients || []).map((ing, iIdx) => `
+                    <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-2 text-xs">
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800 truncate">${ing.name}</div>
+                            <div class="text-[11px] text-slate-500">
+                                <span class="font-bold text-slate-700">${ing.amount} ${ing.unit === 'grams' ? 'g' : 'ud'}</span> · P: <strong class="text-rose-600">${ing.protein}g</strong> · C: <strong class="text-amber-600">${ing.carbs}g</strong> · G: <strong class="text-sky-600">${ing.fat}g</strong>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="font-extrabold text-slate-800 text-xs">${Math.round(ing.kcal)} kcal</span>
+                            <button type="button" onclick="openEditMenuIngredientModal(${mIdx}, ${iIdx})" title="Editar cantidad de ${ing.name}" aria-label="Editar cantidad de ${ing.name}" class="text-brand-700 hover:text-brand-900 bg-white hover:bg-brand-50 border border-slate-200 p-1.5 rounded-lg transition active:scale-95">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                            <span class="font-extrabold text-slate-800 text-sm">${mIdx + 1}. ${m.mealTitle}</span>
+                            <span class="font-extrabold text-brand-600 text-xs sm:text-sm shrink-0">${m.kcal} kcal</span>
+                        </div>
+                        <div class="space-y-1.5">
+                            ${ingsHtml}
+                        </div>
+                        <div class="flex flex-wrap gap-3 text-[11px] font-semibold pt-1 border-t border-slate-100">
+                            <span class="text-rose-600">Subtotal Prot: ${m.protein}g</span>
+                            <span class="text-amber-600">Carbs: ${m.carbs}g</span>
+                            <span class="text-sky-600">Grasas: ${m.fat}g</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            resultBox.innerHTML = `
+                <div class="bg-brand-50 border border-brand-200 rounded-2xl p-3.5 space-y-2 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-brand-900">📊 Total del Menú (${menuData.meals.length} comidas)</span>
+                        <span class="font-extrabold text-brand-700 text-sm">${menuData.totalKcal} / ${totals.totalBudget} kcal</span>
+                    </div>
+                    <div class="flex flex-wrap gap-3 text-[11px] font-bold">
+                        <span class="text-rose-700">P: ${menuData.totalProtein}g / ${targets.targetP_grams}g</span>
+                        <span class="text-amber-700">C: ${menuData.totalCarbs}g / ${targets.targetC_grams}g</span>
+                        <span class="text-sky-700">G: ${menuData.totalFat}g / ${targets.targetF_grams}g</span>
+                    </div>
+                    ${menuData.summary ? `<p class="text-[11px] text-brand-800 pt-1 border-t border-brand-200/70">${menuData.summary}</p>` : ''}
+                </div>
+                ${mealsHtml}
+                <div class="grid grid-cols-2 gap-2.5 pt-1 pb-2">
+                    <button type="button" id="regenerateMenuBtn" onclick="generateDailyMenuWithGemini(true)" class="bg-white hover:bg-slate-50 text-slate-800 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm border border-slate-200 transition active:scale-95 shadow-2xs flex items-center justify-center gap-1.5">
+                        <span>🔄 Generar otro</span>
+                    </button>
+                    <button type="button" onclick="applyGeneratedMenuToDiary()" class="bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition active:scale-95 shadow-sm flex items-center justify-center gap-1.5">
+                        <span>✅ Apuntar a diario</span>
+                    </button>
+                </div>
+            `;
+        }
+
+        function openEditMenuIngredientModal(mealIdx, ingIdx) {
+            if (!currentGeneratedMenuData || !currentGeneratedMenuData.meals[mealIdx]) return;
+            const ing = currentGeneratedMenuData.meals[mealIdx].ingredients[ingIdx];
+            if (!ing) return;
+
+            const baseAmount = Number(ing.amount) > 0 ? Number(ing.amount) : 1;
+            const baseKcal = Number(ing.kcal) || 0;
+            const baseP = Number(ing.protein) || 0;
+            const baseC = Number(ing.carbs) || 0;
+            const baseF = Number(ing.fat) || 0;
+
+            editingMenuIngredientTarget = {
+                mealIdx,
+                ingIdx,
+                unitKcal: baseKcal / baseAmount,
+                unitP: baseP / baseAmount,
+                unitC: baseC / baseAmount,
+                unitF: baseF / baseAmount
+            };
+
+            document.getElementById('editMenuIngTitle').textContent = ing.name;
+            document.getElementById('editMenuIngUnitSelect').value = ing.unit === 'units' ? 'units' : 'grams';
+            document.getElementById('editMenuIngAmountInput').value = baseAmount;
+            onEditMenuIngUnitLabel();
+            updateEditMenuIngPreview();
+            document.getElementById('editMenuIngredientModal').classList.remove('hidden');
+        }
+
+        function onEditMenuIngUnitLabel() {
+            const unit = document.getElementById('editMenuIngUnitSelect').value;
+            document.getElementById('editMenuIngAmountLabel').textContent = unit === 'units' ? 'Cantidad (ud)' : 'Gramos (g)';
+        }
+
+        function updateEditMenuIngPreview() {
+            onEditMenuIngUnitLabel();
+            if (!editingMenuIngredientTarget) return;
+            const newAmt = parseFloat(document.getElementById('editMenuIngAmountInput').value) || 0;
+            const kcal = Math.max(0, Math.round(editingMenuIngredientTarget.unitKcal * newAmt));
+            const prot = Math.max(0, Math.round(editingMenuIngredientTarget.unitP * newAmt * 10) / 10);
+            const carbs = Math.max(0, Math.round(editingMenuIngredientTarget.unitC * newAmt * 10) / 10);
+            const fat = Math.max(0, Math.round(editingMenuIngredientTarget.unitF * newAmt * 10) / 10);
+
+            document.getElementById('editMenuIngPreviewKcal').textContent = `${kcal} kcal`;
+            document.getElementById('editMenuIngPreviewP').textContent = `${prot}g`;
+            document.getElementById('editMenuIngPreviewC').textContent = `${carbs}g`;
+            document.getElementById('editMenuIngPreviewF').textContent = `${fat}g`;
+        }
+
+        function closeEditMenuIngredientModal() {
+            document.getElementById('editMenuIngredientModal').classList.add('hidden');
+            editingMenuIngredientTarget = null;
+        }
+
+        function confirmEditMenuIngredient(e) {
+            e.preventDefault();
+            if (!editingMenuIngredientTarget || !currentGeneratedMenuData) return;
+
+            const newAmt = parseFloat(document.getElementById('editMenuIngAmountInput').value);
+            if (!newAmt || newAmt <= 0) {
+                showToast('Introduce una cantidad mayor que 0', '⚠️');
+                return;
+            }
+
+            const { mealIdx, ingIdx, unitKcal, unitP, unitC, unitF } = editingMenuIngredientTarget;
+            const meal = currentGeneratedMenuData.meals[mealIdx];
+            const ing = meal && meal.ingredients[ingIdx];
+            if (!ing) {
+                closeEditMenuIngredientModal();
+                return;
+            }
+
+            ing.amount = Math.round(newAmt * 100) / 100;
+            ing.unit = document.getElementById('editMenuIngUnitSelect').value === 'units' ? 'units' : 'grams';
+            ing.kcal = Math.max(0, Math.round(unitKcal * newAmt));
+            ing.protein = Math.max(0, Math.round(unitP * newAmt * 10) / 10);
+            ing.carbs = Math.max(0, Math.round(unitC * newAmt * 10) / 10);
+            ing.fat = Math.max(0, Math.round(unitF * newAmt * 10) / 10);
+
+            recalculateMenuTotalsFromMeals(currentGeneratedMenuData);
+            closeEditMenuIngredientModal();
+            renderApp();
+            showToast(`${ing.name} actualizado a ${ing.amount}${ing.unit === 'grams' ? 'g' : 'ud'}`, '✏️');
+        }
+
+        function applyGeneratedMenuToDiary() {
+            if (!currentGeneratedMenuData || !Array.isArray(currentGeneratedMenuData.meals) || currentGeneratedMenuData.meals.length === 0) {
+                showToast('No hay ningún menú generado para apuntar', '⚠️');
+                return;
+            }
+
+            const dayLog = getDayLog(appState.currentDate);
+            let addedCount = 0;
+
+            currentGeneratedMenuData.meals.forEach((meal, mIdx) => {
+                const catKey = inferDiaryCategoryFromTitle(meal.mealTitle, mIdx, currentGeneratedMenuData.meals.length);
+                if (!dayLog.meals[catKey]) dayLog.meals[catKey] = [];
+
+                (meal.ingredients || []).forEach(ing => {
+                    dayLog.meals[catKey].push({
+                        name: ing.name,
+                        brand: 'Escáner IA',
+                        amount: Math.max(0.1, Number(ing.amount) || 1),
+                        unit: ing.unit === 'units' ? 'units' : 'grams',
+                        kcal: Math.max(0, Math.round(Number(ing.kcal) || 0)),
+                        protein: Math.max(0, Math.round((Number(ing.protein) || 0) * 10) / 10),
+                        carbs: Math.max(0, Math.round((Number(ing.carbs) || 0) * 10) / 10),
+                        fat: Math.max(0, Math.round((Number(ing.fat) || 0) * 10) / 10)
+                    });
+                    addedCount++;
+                });
+            });
+
+            saveStorage();
+            switchDietaSubtab('diario');
+            renderApp();
+            showToast(`Apuntados ${addedCount} ingredientes al Diario (${appState.currentDate})`, '✅');
+        }
+
+        async function callGeminiDailyMenuAdvisor(apiKey, prompt, variationSeed = 0) {
             const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
             let lastError = null;
 
@@ -1394,7 +1668,7 @@
                     body: JSON.stringify({
                         contents: [{ parts: [{ text: prompt }] }],
                         generationConfig: {
-                            temperature: 0.3,
+                            temperature: variationSeed > 0 ? 0.65 : 0.35,
                             responseMimeType: 'application/json',
                             responseSchema: {
                                 type: 'OBJECT',
@@ -1410,13 +1684,29 @@
                                             type: 'OBJECT',
                                             properties: {
                                                 mealTitle: { type: 'STRING' },
-                                                foodsText: { type: 'STRING' },
+                                                diaryCategory: { type: 'STRING', enum: ['desayuno', 'almuerzo', 'cena', 'snacks'] },
                                                 kcal: { type: 'NUMBER' },
                                                 protein: { type: 'NUMBER' },
                                                 carbs: { type: 'NUMBER' },
-                                                fat: { type: 'NUMBER' }
+                                                fat: { type: 'NUMBER' },
+                                                ingredients: {
+                                                    type: 'ARRAY',
+                                                    items: {
+                                                        type: 'OBJECT',
+                                                        properties: {
+                                                            name: { type: 'STRING' },
+                                                            amount: { type: 'NUMBER' },
+                                                            unit: { type: 'STRING', enum: ['grams', 'units'] },
+                                                            kcal: { type: 'NUMBER' },
+                                                            protein: { type: 'NUMBER' },
+                                                            carbs: { type: 'NUMBER' },
+                                                            fat: { type: 'NUMBER' }
+                                                        },
+                                                        required: ['name', 'amount', 'unit', 'kcal', 'protein', 'carbs', 'fat']
+                                                    }
+                                                }
                                             },
-                                            required: ['mealTitle', 'foodsText', 'kcal', 'protein', 'carbs', 'fat']
+                                            required: ['mealTitle', 'diaryCategory', 'kcal', 'protein', 'carbs', 'fat', 'ingredients']
                                         }
                                     }
                                 },
@@ -1447,7 +1737,9 @@
             throw lastError || new Error('No se pudo generar el menú con Gemini');
         }
 
-        async function generateDailyMenuWithGemini() {
+        let menuVariationCounter = 0;
+
+        async function generateDailyMenuWithGemini(isRegenerate = false) {
             if (menuMicActive) {
                 stopMenuMicCleanly(true);
                 await new Promise(resolve => setTimeout(resolve, 180));
@@ -1459,10 +1751,16 @@
                 return;
             }
 
-            const fridgeText = (document.getElementById('menuFridgeInput')?.value || '').trim();
-            if (!fridgeText) {
-                showToast('Dicta o escribe primero qué tienes en la nevera o en casa', '⚠️');
+            const homeText = (document.getElementById('menuFridgeInput')?.value || '').trim();
+            if (!homeText) {
+                showToast('Dicta o escribe primero qué tienes en casa', '⚠️');
                 return;
+            }
+
+            if (isRegenerate) {
+                menuVariationCounter += 1;
+            } else {
+                menuVariationCounter = 0;
             }
 
             const mealCount = appState.menuMealCount || 4;
@@ -1478,13 +1776,25 @@
                 5: '5 comidas (Desayuno, Media mañana, Almuerzo, Merienda y Cena)'
             };
 
-            const btn = document.getElementById('generateDailyMenuBtn');
+            const mainBtn = document.getElementById('generateDailyMenuBtn');
+            const regenBtn = document.getElementById('regenerateMenuBtn');
             const resultBox = document.getElementById('menuGeneratedResult');
-            btn.disabled = true;
-            btn.innerHTML = '<span>Calculando menú...</span>';
+            if (mainBtn) mainBtn.disabled = true;
+            if (regenBtn) {
+                regenBtn.disabled = true;
+                regenBtn.innerHTML = '<span>Generando...</span>';
+            }
+            if (!currentGeneratedMenuData) {
+                resultBox.innerHTML = `<div class="bg-white rounded-2xl p-4 border border-slate-100 text-xs text-slate-500 text-center">Calculando menú del día...</div>`;
+            }
+
+            const previousTitles = currentGeneratedMenuData && Array.isArray(currentGeneratedMenuData.meals)
+                ? currentGeneratedMenuData.meals.map(m => m.mealTitle).join(' | ')
+                : '';
 
             try {
-                const prompt = `Eres un nutricionista deportivo práctico y preciso. Elabora un menú completo para el día repartido exactamente en ${mealStructureMap[mealCount] || `${mealCount} comidas`}, usando EXCLUSIVAMENTE o principalmente los alimentos que el usuario indica que tiene en casa/nevera: "${fridgeText}".
+                const prompt = `Eres un nutricionista deportivo práctico y preciso. Elabora un menú completo para el día repartido exactamente en ${mealStructureMap[mealCount] || `${mealCount} comidas`}, usando lo que el usuario indica que tiene en casa: "${homeText}".
+${isRegenerate ? `Variante alternativa número ${menuVariationCounter}: propón una combinación distinta a la anterior (${previousTitles || 'otra distribución'}) manteniendo las mismas reglas.` : ''}
 
 Objetivos nutricionales diarios del usuario para hoy:
 - Calorías objetivo del día: ${totals.totalBudget} kcal (no superarlas; mejor quedar justo o ligeramente por debajo)
@@ -1492,60 +1802,36 @@ Objetivos nutricionales diarios del usuario para hoy:
 - Carbohidratos objetivo: ${targetC}g (${appState.macrosPct.C}%)
 - Grasas objetivo: ${targetF}g (${appState.macrosPct.F}%)
 
-Reglas:
-1. Genera exactamente ${mealCount} comidas en el array "meals".
-2. Especifica cantidades concretas en gramos o unidades de cada alimento en "foodsText" (ej: "150 g de pechuga de pollo a la plancha, 120 g de arroz cocido y 10 g de aceite de oliva").
-3. Asegura que la suma de calorías y macronutrientes de las ${mealCount} comidas cuadre lo máximo posible con los objetivos del día.
+Pautas obligatorias:
+1. Genera exactamente ${mealCount} comidas en el array "meals". Cada comida debe desglosarse en "ingredients" (array de ingredientes individuales editables, por ejemplo pasta, queso, galletas, pollo, arroz, etc., cada uno con su cantidad exacta en "amount" y "unit" ("grams" o "units"), "kcal", "protein", "carbs", "fat").
+2. REGLA DE DULCES: PROHIBIDO poner dulces, galletas dulces, bollería, chocolate dulce o postres dulces en la CENA. Si hay que incluir algún dulce o capricho dulce, colócalo en el DESAYUNO o, en su defecto, en la COMIDA/ALMUERZO, nunca en la cena.
+3. Usa porciones realistas, habituales y fáciles de medir en casa (no cantidades desproporcionadas ni absurdas).
+4. "diaryCategory" debe ser uno de: "desayuno", "almuerzo", "cena" o "snacks".
+5. Asegura que la suma de calorías y macronutrientes de los ingredientes de las ${mealCount} comidas cuadre lo máximo posible con los objetivos del día.
 
 Responde en español con un JSON que contenga:
-- "summary": 1 frase breve resumiendo cómo se han repartido los alimentos y macros.
-- "totalKcal": suma total de kcal del menú (número entero).
+- "summary": 1 frase breve resumiendo el menú y el reparto de macros.
+- "totalKcal": suma total de kcal (número entero).
 - "totalProtein": suma total de proteína en gramos (1 decimal).
 - "totalCarbs": suma total de carbohidratos en gramos (1 decimal).
 - "totalFat": suma total de grasas en gramos (1 decimal).
-- "meals": array de exactamente ${mealCount} objetos con "mealTitle", "foodsText", "kcal", "protein", "carbs", "fat".`;
+- "meals": array de exactamente ${mealCount} objetos con "mealTitle", "diaryCategory", "kcal", "protein", "carbs", "fat" y "ingredients".`;
 
-                const data = await callGeminiDailyMenuAdvisor(localKey, prompt);
-                const mealsHtml = data.meals.map((m, idx) => `
-                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-1.5 text-xs">
-                        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
-                            <span class="font-extrabold text-slate-800 text-sm">${idx + 1}. ${m.mealTitle}</span>
-                            <span class="font-extrabold text-brand-600 text-xs sm:text-sm shrink-0">${Math.round(Number(m.kcal) || 0)} kcal</span>
-                        </div>
-                        <p class="text-slate-700 font-medium leading-relaxed pt-0.5">${m.foodsText}</p>
-                        <div class="flex flex-wrap gap-3 text-[11px] font-semibold pt-1">
-                            <span class="text-rose-600">Prot: ${m.protein}g</span>
-                            <span class="text-amber-600">Carbs: ${m.carbs}g</span>
-                            <span class="text-sky-600">Grasas: ${m.fat}g</span>
-                        </div>
-                    </div>
-                `).join('');
-
-                resultBox.innerHTML = `
-                    <div class="bg-brand-50 border border-brand-200 rounded-2xl p-3.5 space-y-2 text-xs">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-extrabold text-brand-900">📊 Total del Menú (${data.meals.length} comidas)</span>
-                            <span class="font-extrabold text-brand-700 text-sm">${Math.round(Number(data.totalKcal) || 0)} / ${totals.totalBudget} kcal</span>
-                        </div>
-                        <div class="flex flex-wrap gap-3 text-[11px] font-bold">
-                            <span class="text-rose-700">P: ${data.totalProtein}g / ${targetP}g</span>
-                            <span class="text-amber-700">C: ${data.totalCarbs}g / ${targetC}g</span>
-                            <span class="text-sky-700">G: ${data.totalFat}g / ${targetF}g</span>
-                        </div>
-                        ${data.summary ? `<p class="text-[11px] text-brand-800 pt-1 border-t border-brand-200/70">${data.summary}</p>` : ''}
-                    </div>
-                    ${mealsHtml}
-                    <p class="text-[11px] text-slate-400 text-center pb-2">Propuesta orientativa: apunta en Diario lo que vayas comiendo.</p>
-                `;
-                showToast(`Menú de ${data.meals.length} comidas generado`, '✨');
+                const data = await callGeminiDailyMenuAdvisor(localKey, prompt, menuVariationCounter);
+                currentGeneratedMenuData = recalculateMenuTotalsFromMeals(data);
+                renderGeneratedMenuView(currentGeneratedMenuData, totals, { targetP_grams: targetP, targetC_grams: targetC, targetF_grams: targetF });
+                showToast(isRegenerate ? 'Otro menú generado' : `Menú de ${currentGeneratedMenuData.meals.length} comidas generado`, '✨');
             } catch (err) {
                 console.error('Error generando menú diario:', err);
                 const detail = (err && err.message) ? err.message.slice(0, 110) : 'Error al generar el menú con Gemini';
                 resultBox.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-700 font-medium">${detail}</div>`;
                 showToast(detail, '⚠️');
             } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<span>✨ Generar Menú del Día</span>';
+                if (mainBtn) mainBtn.disabled = false;
+                if (regenBtn) {
+                    regenBtn.disabled = false;
+                    regenBtn.innerHTML = '<span>🔄 Generar otro</span>';
+                }
             }
         }
 
@@ -1715,7 +2001,6 @@ Responde en español con un JSON que contenga:
                 html += `
                     <div class="bg-white rounded-2xl p-4 shadow-sm border ${isSourceMeal ? 'border-brand-600 ring-2 ring-brand-200 bg-brand-50/20' : (isTargetForMove ? 'border-brand-400 ring-2 ring-brand-200' : 'border-slate-100')} space-y-2.5 transition">
                         <div class="border-b border-slate-100 pb-2 space-y-1.5">
-                            <!-- Título del turno arriba para verse claro -->
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2 min-w-0">
                                     <span class="text-lg shrink-0">${cat.icon}</span>
@@ -1723,7 +2008,6 @@ Responde en español con un JSON que contenga:
                                 </div>
                                 ${items.length > 0 ? `<p class="text-[11px] text-slate-500 font-medium shrink-0">P: <strong class="text-rose-600">${catP}g</strong> · C: <strong class="text-amber-600">${catC}g</strong> · G: <strong class="text-sky-600">${catF}g</strong></p>` : ''}
                             </div>
-                            <!-- Línea debajo con Mover turno, Clonar, Guardar y Calorías -->
                             <div class="flex items-center justify-between gap-1.5 flex-wrap">
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     ${isTargetForMove ? `
@@ -1746,7 +2030,6 @@ Responde en español con un JSON que contenga:
                             </div>
                         </div>
 
-                        <!-- Voice + Gemini + Camera Bar -->
                         <div class="bg-slate-50/90 border border-slate-200/80 rounded-xl p-2 space-y-2">
                             <div class="flex items-center gap-1.5">
                                 <input type="text" id="geminiInput-${cat.key}" placeholder="Dicta o escribe ${cat.title.toLowerCase()} (ej: 2 huevos, tostada y café)..." onkeydown="handleGeminiMealKey(event, '${cat.key}')" class="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
@@ -2093,21 +2376,15 @@ Balance restante del día hoy:
 - Carbohidratos restantes: ${rem.remC}g (consumido ${rem.currentC}g / objetivo ${rem.targetC}g)
 - Grasas restantes: ${rem.remF}g (consumido ${rem.currentF}g / objetivo ${rem.targetF}g)
 
+Regla: evita dulces o postres dulces en la cena.
 ${userInput
-    ? `El usuario indica lo que tiene o va a cenar: "${userInput}". Calcula y ajusta las cantidades concretas (en gramos o unidades) de esos alimentos para quedarse por debajo o dentro de sus calorías restantes, priorizando cubrir macros deficitarios (especialmente proteína si falta) y minimizando los que ya están justos o excedidos (especialmente carbos y grasas cuando ya van al límite o pasados). Si es necesario, puedes dar 1 a 2 variantes o porciones claras.`
-    : `El usuario no ha indicado alimentos concretos. Propón 3 opciones de cena fáciles y ligeras basadas en básicos habituales de nevera y despensa: yogures, queso batido, queso fresco, lácteos, ensaladas, latas de conserva (atún, caballa, mejillones, etc.), huevos o pollo/pavo. Prioriza los macros deficitarios (especialmente proteína si falta) y minimiza los que ya estén justos o pasados, sin superar las calorías restantes.`
+    ? `El usuario indica lo que tiene o va a cenar: "${userInput}". Calcula y ajusta las cantidades concretas (en gramos o unidades) de esos alimentos para quedarse por debajo o dentro de sus calorías restantes, priorizando cubrir macros deficitarios (especialmente proteína si falta) y minimizando los que ya están justos o excedidos.`
+    : `El usuario no ha indicado alimentos concretos. Propón 3 opciones de cena fáciles y ligeras basadas en básicos habituales de nevera y despensa (sin dulces): yogures, queso batido, queso fresco, lácteos, ensaladas, latas de conserva, huevos o pollo/pavo.`
 }
 
 Responde en español con un JSON que contenga:
-- "summary": 1 frase corta indicando qué priorizar hoy (ej: priorizar proteína y contener carbos/grasas).
-- "options": array de 1 a 3 opciones, cada una con:
-  - "title": nombre breve de la opción
-  - "quantitiesText": cantidades exactas en gramos o unidades de cada alimento (ej: "180 g de queso fresco batido 0%, 1 lata de atún al natural escurrida (56 g), 2 tortitas de arroz")
-  - "kcal": kcal estimadas de la opción (número)
-  - "protein": gramos de proteína (1 decimal)
-  - "carbs": gramos de carbohidratos (1 decimal)
-  - "fat": gramos de grasas (1 decimal)
-  - "note": breve aclaración de cómo encaja con lo que queda hoy (y si conviene quedarse algo por debajo).`;
+- "summary": 1 frase corta indicando qué priorizar hoy.
+- "options": array de 1 a 3 opciones con "title", "quantitiesText", "kcal", "protein", "carbs", "fat" y "note".`;
 
                 const data = await callGeminiDinnerAdvisor(localKey, prompt);
                 const optionsHtml = data.options.map(opt => `
@@ -2460,8 +2737,7 @@ Devuelve un array JSON donde cada elemento represente un alimento o entrada edit
 - "kcal": calorías (número).
 - "protein": gramos de proteína (1 decimal).
 - "carbs": gramos de carbohidratos (1 decimal).
-- "fat": gramos de grasas (1 decimal).
-Si es una etiqueta nutricional, extrae los valores de energía y macronutrientes de forma fiel y permite editarlos.`;
+- "fat": gramos de grasas (1 decimal).`;
 
                 const items = await callGeminiVisionModels(localKey, prompt, scanImageBase64, scanImageMimeType);
                 editableScanRows = items.map(it => ({

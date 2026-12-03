@@ -54,9 +54,15 @@
                     <p class="text-[11px] text-brand-100 font-medium leading-tight truncate">Nutrición & Ejercicio</p>
                 </div>
             </div>
-            <div class="text-right shrink-0">
-                <span class="block text-[10px] uppercase tracking-wider text-brand-100 font-semibold leading-tight">Meta Base</span>
-                <span id="headerBaseMeta" class="text-sm font-extrabold text-white leading-tight">1702 kcal</span>
+            <div class="flex items-center gap-4 text-right shrink-0">
+                <div>
+                    <span class="block text-[10px] uppercase tracking-wider text-brand-100 font-semibold leading-tight">Consumidas</span>
+                    <span id="headerConsumedKcal" class="text-sm font-extrabold text-white leading-tight">0 kcal</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] uppercase tracking-wider text-brand-100 font-semibold leading-tight">Meta Base</span>
+                    <span id="headerBaseMeta" class="text-sm font-extrabold text-white leading-tight">1702 kcal</span>
+                </div>
             </div>
         </div>
 
@@ -1799,6 +1805,7 @@
             const totals = calculateDayTotals(dateStr);
             const remainingKcal = totals.totalBudget - totals.consumedKcal;
 
+            document.getElementById('headerConsumedKcal').textContent = `${totals.consumedKcal} kcal`;
             document.getElementById('headerBaseMeta').textContent = `${totals.bmr + totals.goalOffset} kcal`;
 
             document.getElementById('summaryRemainingKcal').innerHTML = `${remainingKcal} <span class="text-xs font-normal text-slate-500">kcal restantes</span>`;
